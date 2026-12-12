@@ -43,8 +43,12 @@ for k,(b,tot) in rows:
 
 print("\n"+"="*70); print("5. EXPIRED TUBES / PROTOCOL DEVIATIONS -> do they predict failure?"); print("="*70)
 exp_bad=[0,0]; exp_ok=[0,0]
+# compare expiry with the clinic's LOCAL date: analysis_datetime_utc is UTC, so a
+# morning run in the NT or QLD carries the previous day's date. The test's
+# sample_collection_date is local time and always matches the run's local date.
+local_date={t['test_id']:t['sample_collection_date'] for t in rd('gas_tests.csv')}
 for r in runs:
-    ad=r['analysis_datetime_utc'][:10]; ex=r['tube_expiry']
+    ad=local_date.get(r['test_id']) or r['analysis_datetime_utc'][:10]; ex=r['tube_expiry']
     tgt = exp_bad if (ad and ex and ad>ex) else exp_ok
     tgt[1]+=1; tgt[0]+= 1 if bad(r) else 0
 print(f"   runs on EXPIRED tubes : {exp_bad[0]}/{exp_bad[1]} failed  ({exp_bad[0]/exp_bad[1]*100 if exp_bad[1] else 0:.1f}%)")
