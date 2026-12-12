@@ -1,6 +1,6 @@
 # Analysis scripts
 
-Ten read-only scripts, one per question. Standard library only — no `pip install`, no `pandas`. Run each with the data directory as its single argument:
+Eleven read-only scripts, one per question. Standard library only — no `pip install`, no `pandas`. Run each with the data directory as its single argument:
 
 ```bash
 python3 -I analysis/01_poct_accuracy_turnaround.py data
@@ -20,6 +20,7 @@ python3 -I analysis/01_poct_accuracy_turnaround.py data
 | 08 | `08_rollout_did_quiet_sites.py` | What did the PoCT rollout change, against the 5 communities that never got it? Which sites have gone quiet, compared with their own same-season months? |
 | 09 | `09_hl7_feed_integrity.py` | Does the raw analyser feed match the parsed table? (39 messages arrive twice) |
 | 10 | `10_care_cascade.py` | Where do positives fall out of care, and does being treated at all, or being treated fast, go with less ARF? Plus two tempting claims that fail. |
+| 11 | `11_mentor_questions.py` | A mentor's questions: does rain drive infection, are there hotspots, what can be forecast, and do the housing and prevention programmes show up? |
 
 Each script prints a numbered section with its sample sizes and test statistics. Nothing writes to `data/`.
 

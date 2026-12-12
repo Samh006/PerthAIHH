@@ -58,6 +58,11 @@ Each of these is a project worth building once and then throwing away. Permutati
 | "Faster treatment prevents ARF" | register patients, same-day vs 1–7 days | **18.4% vs 19.0%**, p=1.0 | no signal: what matters is being treated at all |
 | "Strep A positives predict ARF" | region-months, region and month means removed | r=+0.44 raw, **−0.01** beyond test volume; as strong backwards in time | test volume, not early warning |
 | "Build an outbreak alarm" | community-month positivity dispersion | ratio **0.99** | chance: every alert would be false |
+| "Rain makes infection shoot up" | calendar month vs monthly tests; wet/dry by year | R²=**0.90**; 1.34× / 1.48× / 1.39× | season moves volume, not infection; no room for a rain model (`analysis/11`) |
+| "Find the hotspots" | community positivity, 43 communities | **0.88×** chance; remote 42.6% vs very remote 42.5% | no hotspots, only places that test more |
+| "Predict outbreaks" | 2025 backtest of positives per clinic-month | same-season 1.44 vs flat 1.57 | not forecastable. Workload is: tests 2.26 vs 2.66 |
+| "Housing / prevention programmes cut ARF" | Poisson rate ratios vs comparable regions | housing **0.81 [0.62, 1.05]**; screening 0.97 running, 1.25 after; prevention 0.90 | not distinguishable from chance; housing points the right way |
+| "Infection clusters in the same people / homes" | next visit after positive vs negative; person dispersion | 43.3% vs 43.0%; **1.01** | not encoded in this data |
 | "Account for the wet season" (positivity) | wet vs dry positivity | **+0.5 pp** [−1.3, +2.4] | no seasonality in positivity |
 | "Account for the wet season" (volume) | wet vs dry tests per month | **1.40×** | real, and it matters: an all-year quiet-site baseline flagged 82 dry months against 41 wet, so the rule now compares like seasons |
 | "PoCT access is worse in Very Remote" | χ²=5.0 on 1 df, n=11,509 | 50.0% vs 47.8% | significant, trivial |

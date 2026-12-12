@@ -156,10 +156,25 @@ From `analysis/10_care_cascade.py`; each ID is re-checked by `scripts/verify_fin
 
 ---
 
+## M: a mentor's questions (rain, hotspots, prediction, conditions at home)
+From `analysis/11_mentor_questions.py`; re-checked by `scripts/verify_findings.py`.
+
+| ID | Question | Finding |
+|---|---|---|
+| M1 | "When the rain comes, infection shoots up" | Calendar month alone explains **R²=0.90** of monthly test volume. Wet-season months run 1.34×, 1.48× and 1.39× dry-season months in 2023–25, nearly the same every year. Positivity doesn't move (D5b). **Rain changes how many people come in, not how many have Strep A**, and there's at most ~10% of volume left for rainfall to explain. The communities are invented, so joining real rainfall would test the data generator, not the world. |
+| M2 | "Identify the hotspots" | Community positivity ranges 33.7–52.1%, but that spread is **0.88× chance**. Remote 42.6% vs very remote 42.5%. Positives per head track tests per head (r=0.61). **There are no hotspots, only places that test more.** A hotspot map also ranks communities, which the ground rules bar. |
+| **M3** | "Predict the future" | **Workload yes, infection no.** Backtesting every clinic's 2025 months from its own history, a same-season median forecasts tests with error 2.26 (vs 2.66 flat, 3.00 same-month-last-year; mean 7.5 a month, near the floor chance sets). Positives: 1.44 vs 1.57, barely better than flat. **So forecast analyser cartridges and staff for the season, not outbreaks.** |
+| M4 | "Overcrowding, housing, water, showers" | The data has no household measures, only modelled programmes. Rate ratios against comparable regions: remote housing upgrade **0.81 [0.62, 1.05]** (R06 vs R07–R10, which share its reporting change), pointing the right way but not distinguishable from chance. Skin-sore screening 0.97 [0.79, 1.20] while running, 1.25 [1.02, 1.55] after it stopped, an on/off pattern too weak to claim across four comparisons. Community prevention 0.90 [0.69, 1.17]. |
+| M5 | (is there a home/environment signal at all?) | Infection doesn't recur in the same person beyond chance: next visit positive 43.3% after a positive vs 43.0% after a negative; person-level dispersion 1.01. **Whatever drives Strep A at home isn't in this data**; it's a gap for real, community-governed data. |
+
+---
+
 ## What we would not claim (draft for the hand-in)
 - That PoCT prevents ARF or RHD directly. Among register patients, ARF after a positive is 23.7% with an analyser against 18.2% without (p=0.33). The link we see runs through treatment (C3), not speed (C4).
 - That faster treatment prevents ARF (C4).
 - That Strep A positives predict ARF, or that the data has outbreaks to detect (C5).
+- That rain drives infection (M1), that there are hotspots (M2), or that infection can be forecast (M3).
+- That housing or prevention programmes worked (M4). The housing result points the right way but isn't distinguishable from chance.
 - A sensitivity or specificity for PoCT against culture (A4). Culture is the weaker test.
 - That a community "went quiet" because of a dry-season dip (D16).
 - That the 2015 rise in R06–R10 is real (D3).

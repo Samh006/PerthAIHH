@@ -412,5 +412,80 @@ check('C5', 'same-month positives vs ARF r: raw, beyond test volume; positivity 
       (round(float(np.corrcoef(P0, A0)[0, 1]), 2), round(float(np.corrcoef(beyond, A0)[0, 1]), 2), round(float(disp), 2)),
       (0.44, -0.01, 0.99))
 
+print('\n--- M: the mentor\'s questions (analysis/11_mentor_questions.py) ---')
+TM = tested[tested.visit_date < '2025-12-01'].copy()
+TM['ym'] = TM.visit_date.dt.to_period('M')
+TM['wet'] = TM.visit_date.dt.month.isin(WET)
+mon_n = TM.groupby('ym').size()
+fit = mon_n.groupby(mon_n.index.month).transform('mean')
+r2 = 1 - ((mon_n - fit) ** 2).sum() / ((mon_n - mon_n.mean()) ** 2).sum()
+per_month = TM.groupby([TM.visit_date.dt.year, 'wet']).agg(n=('ym', 'size'), m=('ym', 'nunique'))
+wd = {int(y): round(float((per_month.loc[(y, True), 'n'] / per_month.loc[(y, True), 'm'])
+                          / (per_month.loc[(y, False), 'n'] / per_month.loc[(y, False), 'm'])), 2)
+      for y in sorted({i[0] for i in per_month.index})}
+check('M1', 'rain/season: calendar-month R2 of monthly tests; wet/dry tests-per-month ratio by year', (round(float(r2), 2), wd),
+      (0.9, {2023: 1.34, 2024: 1.48, 2025: 1.39}))
+
+cg = TM.groupby('community_id').pos.agg(['sum', 'size'])
+p_all = cg['sum'].sum() / cg['size'].sum()
+cdisp = (((cg['sum'] - cg['size'] * p_all) ** 2) / (cg['size'] * p_all * (1 - p_all))).sum() / (len(cg) - 1)
+crate = cg['sum'] / cg['size']
+remo = TM.merge(com[['community_id', 'remoteness']], on='community_id').groupby('remoteness').pos.mean()
+popc = com.set_index('community_id').population.astype(int).reindex(cg.index)
+check('M2', 'hotspots: community positivity dispersion (x chance); range %; remote vs very remote %; r(positives per head, tests per head)',
+      (round(float(cdisp), 2), (round(100 * crate.min(), 1), round(100 * crate.max(), 1)),
+       (round(100 * remo['Remote'], 1), round(100 * remo['Very Remote'], 1)),
+       round(float(np.corrcoef(cg['sum'] / popc, cg['size'] / popc)[0, 1]), 2)),
+      (0.88, (33.7, 52.1), (42.6, 42.5), 0.61))
+
+cmn = TM.groupby(['community_id', 'ym']).size().unstack(fill_value=0)
+cmp_ = TM.groupby(['community_id', 'ym']).pos.sum().unstack(fill_value=0).reindex_like(cmn).fillna(0)
+errs = {'flat': [], 'last_year': [], 'season': [], 'pflat': [], 'pseason': []}
+for cid, row in cmn.iterrows():
+    first = row[row > 0].index.min()
+    prow = cmp_.loc[cid]
+    for m in [m for m in cmn.columns if m.year == 2025]:
+        prior = [x for x in cmn.columns if first <= x < m]
+        if len(prior) < 12:
+            continue
+        ss = [x for x in prior if (x.month in WET) == (m.month in WET)]
+        errs['flat'].append(abs(row[prior].mean() - row[m]))
+        errs['last_year'].append(abs(row[m - 12] - row[m]))
+        errs['season'].append(abs(row[ss].median() - row[m]))
+        errs['pflat'].append(abs(prow[prior].mean() - prow[m]))
+        errs['pseason'].append(abs(prow[ss].median() - prow[m]))
+mae = {k: round(float(np.mean(v)), 2) for k, v in errs.items()}
+check('M3', 'forecasting 2025 clinic-months: tests MAE flat / same month last year / same-season median; positives MAE flat / same-season',
+      ((mae['flat'], mae['last_year'], mae['season']), (mae['pflat'], mae['pseason'])), ((2.66, 3.0, 2.26), (1.57, 1.44)))
+
+mcy = T['monthly_counts'].assign(yr=lambda d: d.year_month.str[:4].astype(int), k=lambda d: d.arf_cases_indigenous.astype(int)).groupby(['region_id', 'yr']).k.sum()
+ipy = T['population'][T['population'].indigenous_status == 'Indigenous'].assign(yr=lambda d: d.year.astype(int), pp=lambda d: d.population.astype(int)).groupby(['region_id', 'yr']).pp.sum()
+CTRL = ['R03', 'R04', 'R13', 'R14', 'R15', 'R17', 'R18', 'R19', 'R20']
+
+
+def rrate(t, c, pre, post):
+    s = lambda regs, yrs: (sum(mcy.get((g, y), 0) for g in regs for y in yrs), sum(ipy.get((g, y), 0) for g in regs for y in yrs))
+    (a, A), (b, B), (e, E_), (f, F) = s(t, pre), s(t, post), s(c, pre), s(c, post)
+    rr = (b / B) / (a / A) / ((f / F) / (e / E_)); se = math.sqrt(1 / a + 1 / b + 1 / e + 1 / f)
+    return round(rr, 2), round(math.exp(math.log(rr) - 1.96 * se), 2), round(math.exp(math.log(rr) + 1.96 * se), 2)
+
+
+check('M4', 'programme rate ratios vs comparable regions: housing R06 (vs R07-R10); screening running; screening after it stopped; community prevention',
+      (rrate(['R06'], ['R07', 'R08', 'R09', 'R10'], range(2015, 2019), range(2020, 2026)),
+       rrate(['R01', 'R02'], CTRL, range(2014, 2018), range(2019, 2021)),
+       rrate(['R01', 'R02'], CTRL, range(2019, 2021), range(2022, 2026)),
+       rrate(['R11', 'R12'], CTRL, range(2017, 2021), range(2022, 2026))),
+      ((0.81, 0.62, 1.05), (0.97, 0.79, 1.2), (1.25, 1.02, 1.55), (0.9, 0.69, 1.17)))
+
+RS = V[V.result_2_if_repeat.fillna(V.result_1).isin(['Strep A detected', 'Strep A not detected'])].sort_values(['participant_id', 'visit_date', 'visit_id'])
+RS = RS.assign(nxt=RS.groupby('participant_id').pos.shift(-1), gap=(RS.groupby('participant_id').visit_date.shift(-1) - RS.visit_date).dt.days)
+PR = RS[RS.nxt.notna() & (RS.recruitment_source != 'Follow up visit') & (RS.gap >= 30)]
+pp_, pn_ = PR[PR.pos], PR[~PR.pos]
+pg = RS.groupby('participant_id').pos.agg(['sum', 'size']); pg = pg[pg['size'] >= 3]
+p3 = RS.pos.mean()
+pdisp = (((pg['sum'] - pg['size'] * p3) ** 2) / (pg['size'] * p3 * (1 - p3))).sum() / (len(pg) - 1)
+check('M5', 'repeat infection: next visit (30+ days) positive after a positive vs after a negative; person-level dispersion (3+ results)',
+      ((int(pp_.nxt.sum()), len(pp_)), (int(pn_.nxt.sum()), len(pn_)), round(float(pdisp), 2)), ((491, 1134), (667, 1550), 1.01))
+
 print(f"\n{'ALL CLAIMS VERIFIED' if not failures else 'FAILED: ' + ', '.join(failures)}")
 sys.exit(1 if failures else 0)
