@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strep A bench trainer</title>
+<meta name="claude:search" content="A practice simulator for running a point-of-care Strep A PCR test on a benchtop analyser. You tour a 3D bench, collect a throat swab, run a patient test with a pipette task, validate a new tube lot with controls, spot faults and take a competency check. It also has a plain-language patient page and a site set-up guide. Training simulation, device walkthrough, POCT trainer.">
+<style>
+@font-face{font-family:"Atkinson Hyperlegible Next";font-weight:200 800;font-display:swap;src:url(fonts/hyperlegible-next.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible Mono";font-weight:200 800;font-display:swap;src:url(fonts/hyperlegible-mono.woff2) format("woff2")}
+:root{
+  /* Layout: dark bench stage on the left, reading panel on the right. One accent, taken from the blue tube sleeve.
+     Red is the scan laser (errors), green the power light (correct), amber the step in hand. */
+  --paper:#ECEFF5; --panel:#FFFFFF; --ink:#141C33; --muted:#55607E; --line:#D2D8E5;
+  --sleeve:#3A49A4; --on-sleeve:#FFFFFF; --sleeve-soft:#E6E9F8;
+  --laser:#C4281C; --laser-soft:#FCEAE8; --led:#16794A; --led-soft:#E3F4EA; --amber:#8A5A00; --amber-soft:#FFF2D2; --amber-ring:#E0A800;
+  --stage-a:#0C1626; --stage-b:#1D3352; --dev:#E4E8EC; --dev-ink:#10202E; --dev-scr:#F3F7FB; --dev-bar:#1F5F8B; --dev-key:#C9D1D9;
+  --body:"Atkinson Hyperlegible Next","Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono","Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --paper:#0D1320; --panel:#151D2E; --ink:#E8ECF6; --muted:#9BA7C2; --line:#2A3552; --sleeve:#A3AFF7; --on-sleeve:#0D1320; --sleeve-soft:#1F2950;
+  --laser:#FF8A7E; --laser-soft:#3A1D1B; --led:#5FD79D; --led-soft:#12301F; --amber:#F2C14E; --amber-soft:#3A2E10; --amber-ring:#F2C14E}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --paper:#0D1320; --panel:#151D2E; --ink:#E8ECF6; --muted:#9BA7C2; --line:#2A3552; --sleeve:#A3AFF7; --on-sleeve:#0D1320; --sleeve-soft:#1F2950;
+  --laser:#FF8A7E; --laser-soft:#3A1D1B; --led:#5FD79D; --led-soft:#12301F; --amber:#F2C14E; --amber-soft:#3A2E10; --amber-ring:#F2C14E}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--body);-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default}
+a{color:var(--sleeve)}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0}
+h1,h2,h3{text-wrap:balance;letter-spacing:-.01em;line-height:1.15}
+:focus-visible{outline:3px solid var(--amber-ring);outline-offset:2px}
+[hidden]{display:none!important}
+
+#app{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100%}
+.bar{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:18px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.tabs{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{padding:7px 12px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:600;font-size:15px;white-space:nowrap}
+.tabs a:hover{color:var(--ink);background:var(--paper)}
+.tabs a[aria-current="page"]{background:var(--sleeve);color:var(--on-sleeve)}
+.tabs .gap{flex:none;width:1px;background:var(--line);margin:6px 8px}
+.tools{display:flex;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--paper)}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.tog{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.tog[aria-pressed="true"]{color:var(--ink)}
+.notice{font-size:13px;color:var(--muted);padding:5px 16px;border-bottom:1px solid var(--line)}
+
+.work{display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,31vw,450px);min-height:0}
+.stage{position:relative;min-height:0;overflow:hidden;background:radial-gradient(120% 95% at 55% 18%,var(--stage-b),var(--stage-a))}
+.stage3d{position:absolute;inset:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+@media (pointer:fine){#gl{touch-action:none}}
+#hot{position:absolute;inset:0;pointer-events:none}
+.hot{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;width:26px;height:26px;padding:0;border:0;background:none}
+.hot b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#FFFFFF;color:#141C33;border:2px solid #8E9CF0;font-size:13px;font-weight:700}
+.hot span{position:absolute;left:32px;top:50%;transform:translateY(-50%);background:rgba(12,22,38,.86);color:#FFFFFF;padding:2px 8px;border-radius:6px;white-space:nowrap;font-size:13px;font-weight:600;display:none}
+.hot:hover span,.hot:focus-visible span,.hot.on span{display:block}
+.hot span:empty{display:none}
+.hot.on b{background:#F2B200;border-color:#FFFFFF}
+.views{position:absolute;top:12px;right:12px;display:flex;gap:4px;background:rgba(12,22,38,.6);padding:4px;border-radius:999px}
+.views button{border:0;background:none;color:#DCE4F5;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px}
+.views button:hover{background:rgba(255,255,255,.14);color:#FFFFFF}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#DCE4F5;text-align:center}
+.nogl p{max-width:40ch}
+
+.hud{position:absolute;left:14px;bottom:14px;width:286px;background:var(--dev);color:var(--dev-ink);border-radius:14px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.hud-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px}
+.hud-top span{opacity:.7}
+.scr{background:var(--dev-scr);border:2px solid #1B2430;border-radius:6px;min-height:156px;font-family:var(--mono);font-size:14px;overflow:hidden}
+.scr-bar{background:var(--dev-bar);color:#FFFFFF;padding:3px 8px;font-size:12.5px;font-weight:600}
+.scr-body{padding:8px}
+.scr-body p{margin:0 0 4px}
+.scr-big{font-size:19px;font-weight:600;line-height:1.2;margin-top:6px}
+.scr-menu{list-style:none;padding:0}
+.scr-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:3px 6px;border-radius:3px;font-family:var(--mono);font-size:14px;color:var(--dev-ink)}
+.scr-menu button.sel{background:#CFE3F3}
+.scr-prog{height:8px;background:#D5DEE8;border-radius:4px;margin-top:6px}
+.scr-prog i{display:block;height:100%;background:var(--dev-bar);border-radius:4px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:7px}
+.keys button{border:0;border-radius:7px;background:var(--dev-key);color:var(--dev-ink);font-size:12.5px;font-weight:600;min-height:34px;padding:2px}
+.keys button:disabled{opacity:.45}
+.navk{display:flex;gap:5px;justify-content:center;margin-top:6px}
+.navk button{border:0;border-radius:50%;width:32px;height:32px;background:var(--dev-key);color:var(--dev-ink);font-size:12px}
+.hud .is-next{outline:3px solid #E0A800;outline-offset:1px}
+
+.focus{position:absolute;inset:0;background:var(--panel);color:var(--ink);overflow:auto;z-index:3}
+.task{max-width:660px;margin:0 auto;padding:20px 20px 28px;display:flex;flex-direction:column;gap:12px}
+.task h3{font-size:22px;font-weight:800}
+.pic{display:block;width:min(100%,66vh);margin:0 auto;height:auto;color:var(--ink)}
+.pic.small{width:min(46%,200px)}
+.pic.pippic{width:min(100%,480px)}
+#mouth{touch-action:none;cursor:crosshair;user-select:none}
+.mv{transition:transform .4s ease}
+.svgl{font:700 17px var(--body);fill:var(--ink)}
+.svgs{font:600 13px var(--body);fill:var(--muted)}
+.tstat{font-size:16px;text-align:center}
+.tnote{font-size:14px;color:var(--muted);text-align:center}
+.meter{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--led)}
+.meter.wide{width:min(100%,320px);margin:0 auto}
+.zones{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.zone{display:flex;flex-direction:column;gap:6px;border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600;text-align:left}
+.zone.full{border-color:var(--led);background:var(--led-soft)}
+.pctl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pctl .btn{font-size:14.5px;padding:10px 8px}
+.tfb{min-height:26px}
+
+.ev{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:stretch}
+.evc{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:190px;max-width:320px;flex:1 1 200px}
+.evc.evwide{flex-basis:100%;max-width:none}
+.evh{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.evbig{font-size:26px;font-weight:800;line-height:1.15}
+.evlabel{font-family:var(--mono);background:var(--panel)}
+.evlabel p{display:flex;align-items:center;gap:8px;margin-top:4px}
+.evlabel .lname{font-family:var(--body);font-weight:700}
+.symt{border:1.5px solid currentColor;padding:0 4px;font-size:12px;font-weight:600}
+.sym{width:16px;height:20px;flex:none}
+.evclock{display:flex;gap:18px;max-width:none}
+.evscr{font-family:var(--mono);background:var(--dev-scr);color:var(--dev-ink);border:2px solid #1B2430}
+.evscr .evh{color:#4A5A6A}
+
+.coach{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:20px 20px 32px}
+.chead .mod,.step>.mod{font-size:14px;font-weight:600;color:var(--muted)}
+.count{font-size:13px;color:var(--muted)}
+.tubebar{display:flex;gap:2px;margin:8px 0 4px}
+.tubebar i{flex:1;height:12px;border-radius:6px/4px;background:var(--line)}
+.tubebar i.done{background:var(--sleeve)}
+.tubebar i.now{background:var(--amber-ring)}
+.last{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--led-soft);font-size:14.5px}
+.last b{display:block;color:var(--led)}
+.step{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+.step h2{font-size:26px;font-weight:800}
+.ask{font-size:17px;font-weight:600;max-width:60ch}
+.tip{font-size:15px;color:var(--muted);border-left:3px solid var(--sleeve);padding-left:10px;max-width:62ch}
+.usehud{font-size:15px;padding:10px 12px;border-radius:10px;background:var(--sleeve-soft)}
+.choices{display:flex;flex-direction:column;gap:8px}
+.choice{text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:11px 13px;font-size:15.5px;line-height:1.35}
+.choice:hover:not(:disabled){border-color:var(--sleeve)}
+.choice.is-next,.btn.is-next,.zone.is-next{border-color:var(--amber-ring);box-shadow:0 0 0 3px var(--amber-soft)}
+.choice.right{border-color:var(--led);background:var(--led-soft)}
+.choice.wrong{border-color:var(--laser);background:var(--laser-soft);opacity:1}
+.fb p,.tfb p{padding:10px 12px;border-radius:10px;font-size:15px}
+.no{background:var(--laser-soft);color:var(--ink);border-left:4px solid var(--laser)}
+.yes{background:var(--led-soft);color:var(--ink);border-left:4px solid var(--led)}
+.hint{background:var(--amber-soft);border-left:4px solid var(--amber-ring)}
+.alert{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--amber-soft);border-left:4px solid var(--amber-ring);font-size:15px}
+.tbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--laser)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.task .row{justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--sleeve);background:var(--sleeve);color:var(--on-sleeve);border-radius:10px;padding:9px 16px;font-weight:700;font-size:15.5px;text-decoration:none;text-align:center}
+.btn.ghost{background:none;color:var(--sleeve);border-color:var(--line)}
+.btn.big{padding:12px 22px;font-size:17px}
+.pctl .btn,.task .btn:not(.ghost):not(.big){background:var(--panel);color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.55}
+.link{align-self:flex-start;border:0;background:none;padding:0;color:var(--sleeve);text-decoration:underline;font-size:15px}
+.score{font-size:17px}
+.score b{font-size:34px;font-weight:800;margin-right:4px}
+.step h3{font-size:17px;font-weight:800;margin-top:6px}
+.errs{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}
+.errs li{border-left:4px solid var(--line);padding:2px 0 2px 10px;font-size:14.5px}
+.errs li.crit{border-color:var(--laser)}
+.errs b,.errs span,.errs em{display:block}
+.errs em{color:var(--muted);font-style:normal}
+.fine{font-size:13.5px;color:var(--muted)}
+.src{display:inline-block;font-size:12.5px;font-weight:600;color:var(--sleeve);background:var(--sleeve-soft);border-radius:5px;padding:0 6px;text-decoration:none;white-space:nowrap}
+.bigclock{font:600 44px/1 var(--mono);font-variant-numeric:tabular-nums}
+.clocknote{font-size:13.5px;color:var(--muted)}
+.inside{padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;counter-reset:s}
+.inside li{padding:7px 10px;border-radius:9px;border-left:4px solid var(--line);font-size:14.5px;color:var(--muted)}
+.inside li span{display:none}
+.inside li.past{border-color:var(--sleeve)}
+.inside li.now{border-color:var(--amber-ring);background:var(--amber-soft);color:var(--ink)}
+.inside li.now span{display:block;font-size:14px}
+.rec{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:15.5px}
+.rec dt{color:var(--muted)}
+.rec dd{font-weight:700;font-variant-numeric:tabular-nums}
+.fld{font-size:14px;font-weight:600}
+.inp{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--panel)}
+
+.home{display:flex;flex-direction:column;gap:12px}
+.home h1{font-size:34px;font-weight:800}
+.lede{font-size:18px;max-width:58ch}
+.home h2{font-size:15px;font-weight:700;color:var(--muted);margin-top:8px}
+.mods{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px;counter-reset:m}
+.mods a{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink)}
+.mods a:hover{border-color:var(--sleeve)}
+.mods b{font-size:16.5px}
+.mods span{grid-column:1;font-size:14px;color:var(--muted)}
+.mods em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-size:13px;color:var(--muted);text-align:right;max-width:11ch}
+.mods em.ok{color:var(--led);font-weight:700}
+ol.mods li{counter-increment:m}
+ol.mods b::before{content:counter(m) ". "}
+.plist{list-style:none;padding:0;display:flex;flex-direction:column;gap:4px}
+.plist button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 10px;font-size:15.5px;font-weight:600}
+.plist button[aria-expanded="true"]{border-color:var(--sleeve);background:var(--sleeve-soft)}
+.plist b{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--sleeve);font-size:12.5px}
+.pd{font-size:15px;padding:8px 10px 6px 44px;color:var(--ink)}
+
+.page{overflow:auto;padding:36px 20px 64px}
+.doc{max-width:72ch;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.doc .for{font-size:14px;font-weight:600;color:var(--muted)}
+.doc h1{font-size:40px;font-weight:800}
+.doc h2{font-size:22px;font-weight:800;margin-top:18px}
+.doc ul,.doc ol{padding-left:22px;display:flex;flex-direction:column;gap:8px}
+.pcards{list-style:none;padding:0!important;counter-reset:p;gap:12px!important}
+.pcards li{counter-increment:p;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px 16px 62px;position:relative}
+.pcards li::before{content:counter(p);position:absolute;left:16px;top:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--sleeve);color:var(--on-sleeve);font-weight:800}
+.pcards h2{margin:0 0 4px;font-size:20px}
+.pcards p{font-size:17px}
+.res3{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:8px;font-size:16px}
+.res3 dt{font-family:var(--mono);font-weight:600}
+.staffnote{background:var(--amber-soft);border-left:4px solid var(--amber-ring);border-radius:10px;padding:12px 14px;font-size:15px}
+.staffnote h2{font-size:16px;margin:0 0 4px}
+.facts{list-style:none;padding:0!important}
+.facts li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel)}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border:1px solid var(--line)}
+th{width:32%;font-weight:700}
+.checks{list-style:none;padding:0!important}
+.checks label{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.checks input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--sleeve)}
+.srclist a{overflow-wrap:anywhere}
+
+.srccard{position:fixed;right:16px;bottom:16px;z-index:9;width:min(380px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 12px 34px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:8px;font-size:15px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:10;background:var(--ink);color:var(--panel);padding:9px 14px;border-radius:10px;font-size:15px;max-width:calc(100vw - 32px)}
+
+.hud.inline{position:static;width:auto;box-shadow:none;border:1px solid var(--line)}
+.step>.yes,.step>.no{padding:10px 12px;border-radius:10px}
+.evtask{min-height:100%;justify-content:center}
+.step .evtask{padding:0;min-height:0}
+.step .evtask .evc{min-width:0}
+
+@media (max-width:860px){
+  html,body{height:auto}
+  #app{display:block}
+  .bar{flex-wrap:wrap;gap:8px 12px;padding:8px 12px}
+  .tabs{order:3;flex-basis:100%}
+  .tools{margin-left:auto}
+  .work{display:block}
+  .stage{position:sticky;top:0;z-index:4;height:38vh;min-height:250px}
+  .stage>.hud{display:none}
+  .stage.tasking{position:static;height:auto;min-height:0;overflow:visible}
+  .stage.tasking .stage3d{display:none}
+  .focus{position:static}
+  .task{padding:16px 16px 20px}
+  .coach{border-left:0;border-top:1px solid var(--line);overflow:visible;padding:16px 16px 40px}
+  .page{overflow:visible;padding:24px 16px 56px}
+  .doc h1{font-size:32px}
+  .home h1{font-size:28px}
+  .step h2{font-size:23px}
+  .zones,.pctl{grid-template-columns:1fr}
+  .pic.small{width:min(40%,150px)}
+  .evclock{flex-wrap:wrap}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar" id="bar">
+    <a class="brand" href="#bench">Strep A bench trainer</a>
+    <nav class="tabs" id="tabs" aria-label="Sections">
+      <a href="#bench">Bench</a><a href="#parts">Parts</a><a href="#swab">Swab</a><a href="#test">Test</a><a href="#lot">New lot</a><a href="#faults">Faults</a><a href="#check">Check</a><span class="gap" aria-hidden="true"></span><a href="#patient">Patient</a><a href="#site">Site</a><a href="#sources">Sources</a>
+    </nav>
+    <div class="tools">
+      <div class="seg" id="modes" hidden><button type="button" data-mode="guided">Guided</button><button type="button" data-mode="practice">Practice</button></div>
+      <button type="button" class="tog" id="snd">Sound on</button>
+      <button type="button" class="tog" id="vox">Voice off</button>
+    </div>
+  </header>
+  <p class="notice">Independent practice tool. Not made or endorsed by Roche or Copan. It does not replace the instructions for use, the User Guide or your site's sign-off.</p>
+  <main class="work" id="work">
+    <section class="stage" id="stage" aria-label="Bench view">
+      <div class="stage3d" id="stage3d">
+        <canvas id="gl"></canvas>
+        <div id="hot"></div>
+        <div class="nogl" id="nogl" hidden><p>The 3D bench cannot run in this browser. The trainer still works: use the panel and the analyser screen.</p></div>
+        <div class="views" id="views"><button type="button" data-view="front">Front</button><button type="button" data-view="top">Top</button><button type="button" data-view="back">Back</button><button type="button" data-view="kit">Kit</button><button type="button" data-view="wide">All</button></div>
+      </div>
+      <div class="hud" id="hud" aria-label="Analyser screen, simplified">
+        <p class="hud-top"><b>Analyser screen</b><span>simplified</span></p>
+        <div class="scr" id="scr"></div>
+        <div class="keys" id="keys"></div>
+        <div class="navk"><button type="button" data-nav="up" aria-label="Up">&#9650;</button><button type="button" data-nav="down" aria-label="Down">&#9660;</button></div>
+      </div>
+      <div class="focus" id="focus" hidden></div>
+    </section>
+    <aside class="coach" id="coach" aria-label="Instructions"></aside>
+  </main>
+  <div class="page" id="page" hidden></div>
+</div>
+<div class="srccard" id="srccard" hidden><p class="evh">Source</p><p id="srctitle"></p><div class="row"><a class="btn ghost" id="srclink" href="#sources" target="_blank" rel="noopener">Open the document</a><button type="button" class="btn ghost" id="srcclose">Close</button></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="lib/three.min.js"></script>
+<script>
+/* Content, part A: sources, parts, swab collection, patient test.
+   Every procedural fact here traces to a document in SRC. */
+var SRC = {
+  pi:    {g:'Manufacturer documents', t:'cobas Strep A package insert (Roche, 07806124190)', u:'https://diagnostics.roche.com/content/dam/diagnostics/us/en/products/c/cobas-liat-support/cobas-strep-a-package-insert-.pdf'},
+  ms:    {g:'Manufacturer documents', t:'cobas Strep A method sheet, Doc Rev 5.0, July 2024 (Roche)', u:'https://diagnostics.roche.com/content/dam/diagnostics/us/en/products/c/cobas-liat-support/strep-a-sasa-method-sheet.pdf'},
+  qri:   {g:'Manufacturer documents', t:'Quick Reference Instructions, cobas Strep A (Roche, 08184097001)', u:'https://diagnostics.roche.com/content/dam/diagnostics/us/en/products/c/cobas-liat-support/cobas-Liat-Strep-A-QRG.pdf'},
+  lot:   {g:'Manufacturer documents', t:'Quality Control Lot Validation Guide, cobas Strep A (Roche, OS-03252-01)', u:'https://diagnostics.roche.com/content/dam/diagnostics/us/en/products/c/cobas-liat-support/cobas-strep-a-nucleic-acid-test-for-use-on-the-cliat-qc-lot-validation-guide.pdf'},
+  ug:    {g:'Manufacturer documents', t:'cobas liat system User Guide, publication 12.0, software 3.5 (Roche, VV-07723-05)', u:'https://diagnostics.roche.com/content/dam/diagnostics/us/en/products/c/cobas-liat-support/cobas-liat-system-user-guide-sw-v3.5-v12.pdf'},
+  qsg:   {g:'Manufacturer documents', t:'cobas liat analyzer Quick Start Guide v6 (Roche, VV-07724-06)', u:'https://diagnostics.roche.com/content/dam/diagnostics/us/en/products/c/cobas-liat-support/quick-start-guide-v6.pdf'},
+  faq:   {g:'Manufacturer documents', t:'cobas Liat System FAQ document (Roche)', u:'https://diagnostics.roche.com/content/dam/diagnostics/us/en/products/c/cobas-liat-support/cobas-Liat-FAQ.pdf'},
+  portal:{g:'Manufacturer documents', t:'cobas liat quick start portal: seven set-up steps with training videos (Roche US)', u:'https://diagnostics.roche.com/us/en/product-sub-pages/c0/cobas-liat-self-service.html'},
+  copan: {g:'Collection kit', t:'Copan ESwab product insert and how to use guide (HPC030R05, 2023)', u:'https://www.copanusa.com/wp-content/uploads/2024/03/HPC030R05_PI-ESWAB-USA-2023.03.pdf'},
+  rhd:   {g:'Australian guidance and standards', t:'RHDAustralia: primary prevention of acute rheumatic fever, from the 2020 Australian guideline (3rd edition)', u:'https://rhdaustralia.org.au/node/1762'},
+  npaac: {g:'Australian guidance and standards', t:'NPAAC Requirements for point of care testing, second edition 2021 (in use)', u:'https://www.safetyandquality.gov.au/publications-and-resources/resource-library/requirements-point-care-testing-second-edition-2021'},
+  gp:    {g:'Australian guidance and standards', t:'ACSQHC Advisory GP21/01 v2.1: point-of-care testing for general practices', u:'https://www.safetyandquality.gov.au/advisory-gp2101-point-care-testing-general-practices'},
+  std:   {g:'Australian guidance and standards', t:'ACSQHC Point of Care Testing Standard, draft v0.3 (November 2025)', u:'https://www.safetyandquality.gov.au/sites/default/files/resources/attachments//draft-point-of-care-testing-standard.pdf'},
+  gde:   {g:'Australian guidance and standards', t:'ACSQHC Point of Care Testing Guide for Health and Aged Care Services, draft (September 2026)', u:'https://www.safetyandquality.gov.au/sites/default/files/2026-09/draft-point-of-care-testing-poct-guide.pdf'},
+  mja:   {g:'Studies', t:'Barth DD et al. Roadmap to incorporating group A Streptococcus molecular point-of-care testing for remote Australia. Med J Aust 2022;217(6):279-282', u:'https://doi.org/10.5694/mja2.51692'},
+  kim:   {g:'Studies', t:'Pickering JL, Barth DD, Bowen AC. Performance and practicality of a rapid molecular test for Strep A pharyngitis in a remote Australian setting. Am J Trop Med Hyg 2020;103(6):2530-2532', u:'https://doi.org/10.4269/ajtmh.20-0341'},
+  csiro: {g:'Studies', t:'ANZCTR ACTRN12625000383460p: skin infection testing at the point of care with the cobas Liat Strep A test (CSIRO; listed as not yet recruiting when checked in December 2026)', u:'https://anzctr.org.au/ACTRN12625000383460p.aspx'},
+  wang:  {g:'Studies', t:'Wang F et al. Accurate detection of Streptococcus pyogenes at the point of care using the cobas Liat Strep A nucleic acid test. Clin Pediatr 2017;56(12):1128-1134 (authors from the manufacturer)', u:'https://doi.org/10.1177/0009922816684602'},
+  mayo:  {g:'Studies', t:'Donato LJ et al. Test performance and potential for environmental contamination with a point-of-care molecular assay for group A Streptococcus in an end user setting. J Clin Microbiol 2019;57(2)', u:'https://doi.org/10.1128/JCM.01629-18'},
+  rao:   {g:'Studies', t:'Rao A et al. Diagnosis and antibiotic treatment of group A streptococcal pharyngitis in children in a primary care setting: impact of point-of-care PCR. BMC Pediatr 2019;19:24', u:'https://doi.org/10.1186/s12887-019-1393-y'}
+};
+
+/* ---------- Name the parts ---------- */
+var PARTS = [
+  {id:'door',  n:'Tube entry door',     v:'top',   q:'Where does the assay tube go in?', d:'On top, near the front. It opens and closes by itself during a run. Do not open or close it by hand unless the screen tells you to.', src:'ug'},
+  {id:'screen',n:'Touch screen',        v:'front', q:'Which part shows the prompts and the result?', d:'Works with a gloved finger or the stylus. Wipe it with a dry, soft, lint-free cloth. No bleach or alcohol for routine cleaning.', src:'ug'},
+  {id:'fkeys', n:'Function buttons',    v:'front', q:'Which buttons do the same job as the on-screen buttons above them?', d:'Four buttons under the screen. Each one lines up with an on-screen button and does the same thing.', src:'ug'},
+  {id:'nav',   n:'Navigation buttons',  v:'front', q:'Which buttons move the highlight up and down a menu?', d:'Up, down, left and right. They move the highlight, scroll lists and toggle options.', src:'ug'},
+  {id:'reader',n:'Barcode reader',      v:'scan',  q:'Which part shines the red scan light onto the bench?', d:'Under the front edge. It shines down onto the bench in front of the analyser for about 5 seconds after you choose Scan. Class 2 laser: do not stare into the beam. Keep 6 cm clear in front.', src:'ug'},
+  {id:'power', n:'Power button and light', v:'front', q:'Which part do you hold for about 5 seconds, but only after choosing Shut down on the screen?', d:'Switches the analyser on. To switch off, choose Shut down on the log on screen first, wait for the screen to clear, then hold the button for about 5 seconds.', src:'ug'},
+  {id:'usb',   n:'USB ports',           v:'back',  q:'Where does a printer or a USB drive plug in?', d:'Two ports on the back for a printer or a USB drive for backups and archives.', src:'ug'},
+  {id:'eth',   n:'Ethernet port',       v:'back',  q:'Which port connects the analyser to the clinic network?', d:'Network connection, so results can go to a data manager or records system if your site sets that up.', src:'ug'},
+  {id:'pwr',   n:'Power connector',     v:'back',  q:'Where does the supplied power supply connect?', d:'15 V DC from the supplied power supply only. The User Guide recommends a UPS so a power dip does not kill a run.', src:'ug'},
+  {id:'vent',  n:'Rear vent',           v:'back',  q:'Which part needs 10 cm of clear space behind the analyser?', d:'Airflow for the heating and cooling inside. Keep 10 cm clear behind, check for dust, and never clean inside through the vents.', src:'faq'},
+  {id:'seal',  n:'Sealed cover',        v:'back',  q:'Which part carries a warranty seal and is left alone?', d:'A covered connector with a warranty seal, as seen on the unit this trainer was drawn from. Not for operators. Leave the seal in place.'}
+];
+var KIT = [
+  {id:'pouch', n:'Assay tube pouch',  d:'One tube per foil pouch. The label carries the catalogue number, lot number, use-by date and the 2 to 8 °C storage symbol. Keep it sealed until you are ready to test.', src:'pi'},
+  {id:'tube',  n:'Assay tube',        d:'Single use. All reagents are pre-packed in segments separated by seals. The sample goes into the compartment under the cap. Nothing else is added.', src:'ug'},
+  {id:'sleeve',n:'Sleeve and barcode',d:'The barcode on the sleeve carries the lot and expiry. The sleeve stays on for both scans and comes off just before the tube goes in.', src:'qri'},
+  {id:'pip',   n:'Transfer pipette',  d:'A squeeze pipette that draws about 200 µL. You do not measure the volume. Use only the pipettes supplied with the kit and never reuse one.', src:'pi'},
+  {id:'samp',  n:'Swab collection kit', d:'A flocked swab and a tube holding 1 mL of liquid Amies medium. The insert names the Copan ESwab 480C and the BD liquid Amies ESwab. No cotton, calcium alginate or wooden shafts.', src:'pi'},
+  {id:'cards', n:'Barcode cards',     d:'The Package Insert Barcode Card comes in the tube pack and is specific to that lot. The Control Kit Barcode Card carries the negative and positive control barcodes. Both are needed to add a new lot.', src:'lot'},
+  {id:'qc',    n:'Quality control kit', d:'Positive Control (a dried pellet), Dilution Amies and pipettes. Stored at 2 to 8 °C. Used to validate each new lot of tubes.', src:'pi'},
+  {id:'fridge',n:'Fridge, 2 to 8 °C', d:'Assay tubes and the control kit are stored here. A tube comes out when the sample is ready to run.', src:'faq'},
+  {id:'bin',   n:'Clinical waste',    d:'Used tubes, pipettes and swabs are treated as able to spread infection. A used tube is never opened.', src:'pi'}
+];
+
+/* ---------- Collect the throat swab ---------- */
+var SWAB = { id:'swab', name:'Collect the throat swab', short:'Swab',
+  intro:'A child has come in with a sore throat and a fever. The clinician has asked for a Strep A test. You collect the swab.',
+  steps:[
+  {id:'s-ready', title:'Get ready', view:'kit',
+   ask:'Before you touch the swab kit, what comes first?',
+   tip:'Identity is confirmed before the sample exists, not after. A good result filed under the wrong person is a harmful result.', src:'gde',
+   choices:[
+    {t:'Clean your hands, put on gloves and confirm who the patient is', ok:1},
+    {t:'Take the swab first and check the name while the test runs', why:'Confirm identity first. A sample with no confirmed owner should not be run.', crit:1},
+    {t:'Open an assay tube pouch so it is ready', why:'The pouch stays sealed until you are ready to test. Collect the sample first.'}]},
+  {id:'s-kit', title:'Pick the collection kit', view:'kit',
+   ask:'Which swab kit does this test accept?',
+   tip:'The test is validated with a flocked swab eluted in 1 mL of liquid Amies medium. Other swab types can give wrong or invalid results.', src:'pi',
+   choices:[
+    {t:'A flocked swab with a tube of 1 mL liquid Amies medium', ok:1, obj:'samp'},
+    {t:'A cotton swab on a wooden stick', why:'Cotton swabs, calcium alginate swabs and wooden shafts must not be used with this test.', crit:1},
+    {t:'A dry swab in an empty tube', why:'The swab has to be eluted in 1 mL of liquid Amies. A dry swab cannot be pipetted.'},
+    {t:'A swab in viral transport medium', why:'This assay is validated with liquid Amies medium. Viral transport medium belongs to the respiratory virus tests.'}]},
+  {id:'s-check', title:'Check the pack', view:'kit',
+   ask:'You have the right kit. What do you check before opening it?',
+   tip:'Do not use the kit if the pack is open or damaged, the tube is leaking or the date has passed. Never wet the swab in the medium before collecting.', src:'copan',
+   choices:[
+    {t:'The use-by date, that the pack is sealed and the tube is not leaking', ok:1},
+    {t:'Nothing, sealed packs are always fine', why:'A sealed pack can still be out of date. Check the date every time.'},
+    {t:'Dip the swab in the Amies liquid to moisten it', why:'Do not pre-moisten the swab with the transport medium.'}]},
+  {id:'s-hold', title:'Hold the swab', view:'kit',
+   ask:'You peel the pack open. Where do you hold the swab?',
+   tip:'Anything below the coloured breakpoint line ends up in the tube. Touching it puts your skin bacteria into the sample.', src:'copan',
+   choices:[
+    {t:'By the shaft above the coloured breakpoint line', ok:1},
+    {t:'Close to the tip for better control', why:'Do not touch the shaft between the breakpoint line and the tip. It contaminates the sample.'},
+    {t:'By the tip to check it is soft', why:'Never touch the tip.', crit:1}]},
+  {id:'s-seat', title:'Position the patient', view:'kit',
+   ask:'How do you set the patient up?',
+   tip:'You need to see the tonsils and the back of the throat. Light and a wide open mouth make the difference between a good sample and a mouthful of saliva.', src:'pi',
+   choices:[
+    {t:'Seated, facing the light, mouth wide open, tongue depressor if needed', ok:1},
+    {t:'Lying flat with the mouth half open', why:'You cannot see the tonsils that way. Seat the patient facing the light with the mouth wide open.'},
+    {t:'Standing, head tipped forward', why:'Head forward hides the throat. Seat the patient facing the light.'}]},
+  {id:'s-rub', task:'swab', title:'Take the swab',
+   ask:'Rub the swab on both tonsils and the back of the throat. Keep off the tongue, cheeks, teeth and gums.',
+   tip:'Rub up and down on the back of the throat, both tonsils and any white patches. Drag the swab on the picture, or tap each area.', src:'pi'},
+  {id:'s-swirl', task:'swirl', title:'Swab into the tube',
+   ask:'Put the swab into the Amies tube and swirl it against the inside wall.',
+   tip:'Three swirls against the wall wash the sample off the swab into the liquid. The swab then stays in the tube.', src:'qri'},
+  {id:'s-snap', title:'Break the shaft', view:'kit',
+   ask:'The swab is in the tube. What do you do with the long shaft?',
+   tip:'Bend the shaft against the tube rim at the breakpoint with the tube pointed away from your face. The tip stays in the liquid.', src:'copan',
+   choices:[
+    {t:'Bend it against the rim at the breakpoint line until it snaps, and leave the swab in the tube', ok:1, obj:'samp'},
+    {t:'Pull the swab out and throw it away', why:'The swab stays in the tube. The analyser sample is drawn from around it.'},
+    {t:'Push the whole shaft in and force the cap on', why:'The shaft is made to snap at the breakpoint so the cap can close properly.'}]},
+  {id:'s-cap', title:'Cap and label', view:'kit',
+   ask:'The shaft is snapped. Finish the sample.',
+   tip:'A loose cap leaks. An unlabelled tube is nobody\'s sample.', src:'copan',
+   choices:[
+    {t:'Screw the cap on firmly and label the tube with the patient\'s details straight away', ok:1},
+    {t:'Leave the cap loose so the pipette fits later', why:'Cap it firmly. You will unscrew it at the bench when you add the sample.'},
+    {t:'Label it after the test, when you know the result', why:'Label at the bedside, before the tube leaves the patient.', crit:1}]},
+  {id:'s-wait', title:'If the test has to wait', view:'fridge',
+   ask:'The analyser is busy with another run. What can you do with this sample?',
+   tip:'Test as soon as you can. In liquid Amies the sample is stable for up to 48 hours at 2 to 8 °C (preferred) or 20 to 25 °C. Do not freeze Strep A samples.', src:'faq',
+   choices:[
+    {t:'Keep it capped for up to 48 hours, in the fridge for preference, and test as soon as the analyser is free', ok:1, obj:'fridge'},
+    {t:'Freeze it', why:'Do not freeze Strep A samples.'},
+    {t:'Any time this week is fine', why:'The limit is 48 hours. After that, collect a new swab.'}]}
+  ]};
+
+/* ---------- Run a patient test ---------- */
+var TEST = { id:'test', name:'Run a patient test', short:'Test',
+  intro:'The swab is collected, capped and labelled: sample 000193. Take it from log on to a recorded result.',
+  steps:[
+  {id:'t-logon', title:'Log on', hud:'logon', view:'front',
+   ask:'The analyser shows the log on screen. How do you start?',
+   tip:'Every action is written to the audit trail against whoever is logged on. Your own ID protects you and the patient.', src:'faq',
+   choices:[
+    {t:'Scan your own badge, or enter your own user ID and password', ok:1},
+    {t:'Ask a colleague to log on for you', why:'Logins are personal. The audit trail would show your colleague ran this test.', crit:1},
+    {t:'Use the ADMIN account, it can do everything', why:'Administrator access is for set-up and network settings, not routine testing.'}],
+   fx:'beep'},
+  {id:'t-main', title:'Start a run', hud:'main', view:'front',
+   ask:'You are at the main menu. Start a patient test on the analyser screen.',
+   tip:'Tap Run Assay on the touch screen, or highlight it with the arrow buttons and press Select.', src:'qri',
+   menu:'Run Assay',
+   menuWhy:{'Assay Menu':'Assay Menu lists tube lots and is where a new lot is added. To test a patient, choose Run Assay.','Results':'Results shows past runs. To test a patient, choose Run Assay.','User':'User is for your own password and badge. Choose Run Assay.','Settings':'Settings is for supervisors and administrators. Choose Run Assay.'}},
+  {id:'t-fridge', title:'Get an assay tube', hud:'scanTube', view:'wide',
+   ask:'The analyser is asking for a tube. Where does the tube come from?',
+   tip:'Tubes live at 2 to 8 °C. One comes out when the sample is ready, and the pouch stays sealed until you are ready to test.', src:'faq',
+   choices:[
+    {t:'Take one sealed pouch from the fridge', ok:1, obj:'fridge'},
+    {t:'Use the pouch that has sat on the bench since yesterday', why:'Storage is 2 to 8 °C. A pouch left out is outside its labelled conditions. Do not use it on a patient.', crit:1},
+    {t:'Open three pouches now to save time later', why:'Open a pouch only when you are ready to test that tube.'}],
+   fx:'fridgeTake'},
+  {id:'t-pouch', title:'Check and open the pouch', view:'kit',
+   ask:'The pouch is in your hand. What do you do before using the tube?',
+   tip:'The analyser reads the use-by date from the barcode. It cannot see a torn pouch, a leak or a dropped tube. Those checks are yours.', src:'pi',
+   choices:[
+    {t:'Check the use-by date and the seal, tear it open, check the tube for leaks or damage', ok:1, obj:'pouch'},
+    {t:'Tear it open and go, the analyser checks everything', why:'It checks the date in the barcode. It cannot check for leaks, damage or a dropped tube.'},
+    {t:'Take the sleeve off the tube so it is ready to insert', why:'The barcode is on the sleeve. The sleeve stays on until after the second scan.'}],
+   fx:'pouchOpen'},
+  {id:'t-scan1', title:'Switch the reader on', hud:'scanTube', view:'scan',
+   ask:'The screen says: Scan tube ID. What do you press on the analyser?',
+   tip:'Scan switches the barcode reader on for about 5 seconds. It shines down onto the bench in front of the analyser.', src:'ug',
+   key:['Scan'], keyWhy:{Back:'Back leaves the run. Press Scan to switch the reader on.'}, fx:'beamOn'},
+  {id:'t-slide', title:'Scan the tube', view:'scan',
+   ask:'The red light is on. How do you scan the tube?',
+   tip:'Lay the tube on the bench with the sleeve on and slide it towards the analyser until the red light covers the whole barcode. Do not stare into the beam.', src:'qri',
+   choices:[
+    {t:'Lay the tube on the bench, sleeve on, and slide it in until the red light covers the whole barcode', ok:1, obj:'tube'},
+    {t:'Hold the tube up against the screen', why:'The reader is under the front edge and shines down onto the bench.'},
+    {t:'Take the sleeve off and scan the bare tube', why:'The barcode is printed on the sleeve. Keep the sleeve on for both scans.'}],
+   fx:'scanTube'},
+  {id:'t-sample', title:'Scan the sample ID', hud:'scanSample', view:'scan',
+   ask:'The screen says: Scan sample ID. What do you press?',
+   tip:'Scan the barcode on the patient\'s sample tube, or choose Enter and type the ID. Check it is the patient you just swabbed.', src:'qri',
+   key:['Scan','Enter'], keyWhy:{Back:'Back would undo the tube scan. Press Scan, or Enter to type the ID.'}, fx:'scanSample'},
+  {id:'t-shake0', title:'Mix the sample', hud:'addSample', view:'kit',
+   ask:'The screen says: Add sample and rescan tube ID. What is the first job with the sample tube?',
+   tip:'Shaking moves what the swab collected into the liquid, so the 200 µL you draw is a fair sample.', src:'qri',
+   choices:[
+    {t:'Shake the sample tube hard for 5 seconds', ok:1, obj:'samp'},
+    {t:'Open it and draw the sample straight away', why:'Shake first. Without mixing, the liquid you draw may hold very little of what the swab collected.'},
+    {t:'Pull the swab out and squeeze it on the rim', why:'The swab stays in the tube. Shaking does the mixing.'}]},
+  {id:'t-shake', task:'shake', title:'Shake for 5 seconds',
+   ask:'Hold the button and keep holding for a full 5 seconds.',
+   tip:'Vigorous means vigorous. Count it out.', src:'qri', fx:'shake'},
+  {id:'t-open', title:'Open the sample tube', view:'kit',
+   ask:'The sample is mixed. How do you get at the liquid?',
+   tip:'Lift the cap with the swab attached just far enough for a pipette to reach the liquid. Do not lift the swab right out.', src:'qri',
+   choices:[
+    {t:'Unscrew the cap and lift it, swab attached, just enough for the pipette to reach the liquid', ok:1, obj:'samp'},
+    {t:'Lift the swab right out and lay it on the bench', why:'Keep the swab in the tube. Lifting it out drips sample onto the bench.'},
+    {t:'Pour the liquid into the assay tube', why:'Use the transfer pipette. Pouring gives the wrong volume and spills.'}]},
+  {id:'t-pip0', title:'Choose a pipette', view:'kit',
+   ask:'Which pipette do you use?',
+   tip:'Only the transfer pipettes supplied with the kit. Others can give invalid results.', src:'pi',
+   choices:[
+    {t:'A new transfer pipette supplied with the kit', ok:1, obj:'pip'},
+    {t:'Any pipette from the drawer', why:'Use only the transfer pipettes supplied with the kit. Other pipettes draw a different volume.'},
+    {t:'The pipette from the last patient, rinsed', why:'Never reuse a pipette. It carries the last patient\'s sample into this one.', crit:1}]},
+  {id:'t-pipette', task:'pipette', title:'Add the sample',
+   ask:'Draw the sample and put it into the assay tube. Use the controls under the picture.',
+   tip:'Squeeze the bulb flat before the tip goes in. Let go slowly with the tip under the liquid. In the assay tube, squeeze slowly and keep it squeezed until the tip is out.', src:'qri'},
+  {id:'t-bin', title:'Deal with the pipette', view:'kit',
+   ask:'The sample is in and the cap is back on. What about the pipette?',
+   tip:'Used pipettes are treated as infectious. Start the run as soon as you can, and no later than 4 hours after adding the sample.', src:'pi',
+   choices:[
+    {t:'Into the clinical waste. It is single use', ok:1, obj:'bin'},
+    {t:'Rinse it and keep it for the next patient', why:'Never reuse a pipette.', crit:1},
+    {t:'Leave it on the bench for now', why:'Bin it now. A used pipette on the bench is a contamination source.'}],
+   fx:'pipBin'},
+  {id:'t-rescan', title:'Scan the tube again', hud:'addSample', view:'scan',
+   ask:'The screen still says: Add sample and rescan tube ID. What now?',
+   tip:'The second scan proves the tube you are about to insert is the tube you scanned at the start. The door on top opens when the barcode reads.', src:'faq',
+   key:['Scan'], keyWhy:{Back:'Back would cancel the run. Press Scan and scan the same tube again.'}, fx:'rescan', then:'startInsert'},
+  {id:'t-sleeve', title:'Sleeve off', hud:'insert', view:'top', timed:1,
+   ask:'The door on top has opened and the clock is running. What first?',
+   tip:'There is an insert time limit, set by your site between 1 and 20 seconds. If the door closes first, you scan again.', src:'ug',
+   choices:[
+    {t:'Pull the sleeve off the tube', ok:1, obj:'tube'},
+    {t:'Insert the tube with the sleeve on', why:'The tube only goes in without its sleeve.'},
+    {t:'Wait for the analyser to beep', why:'It will not wait for you. Sleeve off, tube in, before the door closes.'}],
+   fx:'sleeveOff'},
+  {id:'t-insert', title:'Insert the tube', hud:'insert', view:'top', timed:1,
+   ask:'Sleeve is off. Insert the tube.',
+   tip:'Push the tube into the slot until it clicks. It fits one way only. The door closes and the run starts by itself.', src:'qri',
+   choices:[
+    {t:'Push the tube into the slot until it clicks', ok:1, obj:'door'},
+    {t:'Rest it in the slot without pushing', why:'It has to click into place or the door cannot close on it.'},
+    {t:'Turn it round and force it in the other way', why:'It fits one way only. Never force a tube.'}],
+   fx:'insert', then:'stopInsert'},
+  {id:'t-run0', title:'While it runs', hud:'running', view:'front',
+   ask:'The door has closed and the run has started. It takes about 15 minutes. What do you do?',
+   tip:'Nothing is needed from you during the run. A run that is stopped cannot be restarted and costs a new tube.', src:'faq',
+   choices:[
+    {t:'Leave the analyser alone and tidy the bench', ok:1},
+    {t:'Open the door to check the tube', why:'Do not open the door by hand unless the screen tells you to. An aborted run needs a new tube.', crit:1},
+    {t:'Carry the analyser closer to the patient', why:'It needs to sit still on a level, vibration-free bench while it runs.'}]},
+  {id:'t-run', run:900, title:'Run in progress', hud:'running', view:'front'},
+  {id:'t-remove', title:'Remove the tube', hud:'remove', view:'top',
+   ask:'The door has opened and the screen says: Remove tube slowly and carefully.',
+   tip:'The tube now holds amplified DNA. Opened, it can contaminate the bench and turn later tests falsely positive.', src:'pi',
+   choices:[
+    {t:'Lift the tube out slowly and put it straight into clinical waste, cap closed', ok:1, obj:'door'},
+    {t:'Unscrew the cap to look inside', why:'Never open a tube during or after a run. It can contaminate the area and cause false positives.', crit:1},
+    {t:'Leave it in for the next operator', why:'Remove it when the screen asks. The analyser cannot start another run with a tube inside.'}],
+   fx:'eject'},
+  {id:'t-report', title:'Open the report', hud:'doneRun', view:'front',
+   ask:'The tube is out. How do you see the result?',
+   tip:'The analyser interprets the result itself. You read it from the report: there is no curve or line to judge.', src:'ms',
+   key:['Report'], keyWhy:{Main:'Main leaves without showing the result. Press Report.','Run log':'The run log lists messages from the run. Press Report to see the result.'}},
+  {id:'t-read', title:'Read the result', hud:'report', view:'front', dyn:'read', src:'pi'},
+  {id:'t-record', title:'Record and finish', hud:'report', view:'front',
+   ask:'Last job before the next patient?',
+   tip:'Record at the time of testing: patient, result, date and time, your ID, the analyser and the tube lot. Then wipe the bench.', src:'gde',
+   choices:[
+    {t:'Record the result in the patient\'s file with your ID, the analyser and the tube lot, then return to Main and lock the screen', ok:1},
+    {t:'Tell the clinician in the corridor and write it up later', why:'Record at the time of testing. Results written up later are how mix-ups happen.'},
+    {t:'Leave the result on the screen for the clinician to read', why:'The screen locks itself and the next operator needs the analyser. The record belongs in the patient\'s file.'}]}
+  ]};
+
+var READ = {
+  pos:{ big:'Strep A Detected',
+    ask:'The report says: Strep A Detected. What does it mean and what do you do?',
+    tip:'Detected means Strep A DNA is present in the sample.',
+    choices:[
+     {t:'Strep A DNA was found. Record it and tell the treating clinician now', ok:1},
+     {t:'Repeat the test to be sure', why:'A valid Detected result does not need repeating. Pass it on.'},
+     {t:'Tell the patient it is probably viral', why:'Detected means Strep A DNA is present.', crit:1}]},
+  neg:{ big:'Strep A Not Detected',
+    ask:'The report says: Strep A Not Detected. The patient is a child in a community where rheumatic fever is common. What do you do?',
+    tip:'The insert says a negative does not rule out infection and should not be the only basis for treatment. Australian guidance for children at high risk of rheumatic fever is to start treatment after the swab, without waiting for a result.',
+    choices:[
+     {t:'Record it and tell the clinician. A negative does not rule out infection, so treatment follows the local guideline', ok:1},
+     {t:'Tell the family no antibiotics are needed', why:'That is the clinician\'s decision under the local guideline, not something the test result settles.', crit:1},
+     {t:'Repeat the test until it is positive', why:'A valid result stands. You do not test until you get the answer you expected.'}]},
+  inv:{ big:'Assay Invalid',
+    ask:'The report says: Assay Invalid. What do you do?',
+    tip:'Invalid means the analyser could not tell either way. If the repeat is also invalid or indeterminate, send a specimen to the laboratory. If errors keep coming, contact Roche.',
+    choices:[
+     {t:'There is no result. Repeat with a new assay tube, using the same sample or a new swab', ok:1},
+     {t:'Record it as negative', why:'Invalid is not negative. The analyser could not tell either way.', crit:1},
+     {t:'Put the same tube back in', why:'Tubes are single use. A finished or aborted tube cannot be run again.'}]}
+};
+
+var INSIDE = [
+  {a:0.00, t:'Sample meets the internal control and the lysis reagents', d:'The internal process control goes through every step with the sample. If it fails, the run is invalid.'},
+  {a:0.15, t:'Magnetic glass particles capture the DNA', d:'Actuators squeeze the tube to move liquid from segment to segment.'},
+  {a:0.30, t:'The particles are held and washed', d:'Things that could block the reaction are washed away.'},
+  {a:0.42, t:'Clean DNA is released', d:'The DNA comes off the particles into a small clean volume.'},
+  {a:0.52, t:'PCR: the liquid shuttles between temperature zones', d:'Each cycle copies the Strep A target if it is there. A detector watches for fluorescence in real time.'},
+  {a:0.96, t:'The software reads the signal and writes the result', d:'No curve or line for you to interpret.'}
+];
+
+/* Content, part B: new lot, faults, quiz, patient page, site page. */
+var LOT = { id:'lot', name:'Add a new tube lot', short:'New lot',
+  intro:'A new box of Strep A tubes has arrived and its lot number is new to this analyser. Before any patient test on this lot you run Add Lot: one negative and one positive control.',
+  steps:[
+  {id:'l-why', title:'Before the first patient', view:'kit', hud:'main',
+   ask:'New lot on the shelf, patient waiting. What happens first?',
+   tip:'A new lot has to pass both controls on this analyser before it is used on patients.', src:'lot',
+   choices:[
+    {t:'Run Add Lot with a negative and a positive control', ok:1},
+    {t:'Test the patient now and do the controls at the end of the week', why:'A new lot must pass both controls before patient testing.', crit:1},
+    {t:'Type the new lot number into Settings', why:'A lot is added by scanning the Package Insert Barcode Card and running both controls, not by typing.'}]},
+  {id:'l-kit', title:'Gather the kit', view:'kit',
+   ask:'What do you need on the bench?',
+   tip:'Four barcodes are used: the package insert barcode, the negative control barcode, the positive control barcode and the tube barcode.', src:'pi',
+   choices:[
+    {t:'Two tubes from the new lot, the Package Insert Barcode Card, the Control Kit Barcode Card and the control kit', ok:1, obj:'cards'},
+    {t:'One tube and a patient sample', why:'Add Lot uses control material, never a patient sample, and needs two tubes: one for each control.'},
+    {t:'Only the Control Kit Barcode Card', why:'You also need the lot-specific Package Insert Barcode Card from the tube pack, two tubes and the controls.'}]},
+  {id:'l-match', title:'Match the lot numbers', view:'kit',
+   ask:'Before scanning anything, what do you check?',
+   tip:'The package insert barcode belongs to one tube lot. The negative label must match the Dilution Amies tube and the positive label must match the Positive Control tube.', src:'lot',
+   choices:[
+    {t:'Each lot number on the cards matches the tubes it belongs to', ok:1, obj:'cards'},
+    {t:'Nothing, the cards are all the same', why:'The barcodes are lot-specific. A card from another lot validates the wrong lot.'},
+    {t:'That the cards are in date order', why:'The check is lot number against lot number: card to tubes, label to control.'}]},
+  {id:'l-menu', title:'Open the Assay Menu', hud:'main', view:'front',
+   ask:'Where is Add Lot on the analyser? Choose it on the screen.',
+   tip:'Main, then Assay Menu, then New Lot at the bottom of the list.', src:'ug',
+   menu:'Assay Menu',
+   menuWhy:{'Run Assay':'Run Assay is for patient tests. New lots are added from the Assay Menu.','Settings':'Add Lot is under Assay Menu.','Results':'Add Lot is under Assay Menu.','User':'Add Lot is under Assay Menu.'}},
+  {id:'l-new', title:'Choose New Lot', hud:'assayMenu', view:'front',
+   ask:'The Assay Menu lists the lots this analyser already knows. What do you choose?',
+   tip:'Validated lots are listed. New Lot sits at the bottom.', src:'ug',
+   menu:'[New Lot]', menuWhy:{'Strep A  lot 41028H':'That is the old lot. Choose New Lot.'}},
+  {id:'l-pi', title:'Scan the package insert barcode', hud:'lotPI', view:'scan',
+   ask:'The screen asks for the package insert barcode. What do you press?',
+   tip:'The card comes in the tube pack. Its lot number should match the tubes.', src:'lot',
+   key:['Scan'], fx:'cardPI'},
+  {id:'l-neg', title:'Scan the negative control barcode', hud:'lotNeg', view:'scan',
+   ask:'Now the screen asks for the negative control barcode.',
+   tip:'It is on the Control Kit Barcode Card. After the scan the analyser asks you to add the negative control and scan the tube.', src:'lot',
+   key:['Scan'], fx:'cardQC'},
+  {id:'l-negprep', title:'Prepare the negative control', hud:'lotNegAdd', view:'kit',
+   ask:'What is the negative control sample?',
+   tip:'Hold the Dilution Amies tube by its cap and flick the liquid down with a sharp wrist motion, like shaking down a thermometer. Then add it to a new-lot tube the way you would a patient sample.', src:'lot',
+   choices:[
+    {t:'A Dilution Amies tube: flick the liquid down, then pipette it into a new-lot assay tube', ok:1, obj:'qc'},
+    {t:'Tap water', why:'Use the Dilution Amies from the control kit. Its lot must match the negative control barcode.'},
+    {t:'The Positive Control tube', why:'That is the positive. The negative control is Dilution Amies on its own.'}],
+   fx:'lotTube'},
+  {id:'l-negrun', title:'Scan and insert', hud:'lotNegAdd', view:'scan',
+   ask:'The control is in the tube and the cap is on. Finish the same way as a patient test.',
+   tip:'Scan the tube, pull the sleeve off, insert until it clicks.', src:'ug',
+   key:['Scan'], fx:'ctlRun'},
+  {id:'l-negwait', run:900, title:'Negative control running', hud:'running', view:'front'},
+  {id:'l-negok', title:'Negative control result', hud:'negOk', view:'front',
+   ask:'The screen says: Negative control result accepted. What do you press?',
+   tip:'Accepted means the run reported Strep A Not Detected. Remove the tube when asked and bin it.', src:'lot',
+   key:['Confirm'], fx:'eject'},
+  {id:'l-posopen', title:'Open the Positive Control', view:'kit', hud:'lotPos',
+   ask:'Now the positive. You open the Positive Control pouch. What do you check?',
+   tip:'The positive control is dried material in a pellet at the bottom of its tube. If you cannot see a pellet, do not use it.', src:'ms',
+   choices:[
+    {t:'Discard the desiccant and check there is a dried pellet at the bottom of the tube', ok:1, obj:'qc'},
+    {t:'Nothing, add it to the assay tube dry', why:'The pellet has to be dissolved in Dilution Amies first.'},
+    {t:'No pellet visible, but use it anyway', why:'Do not use a Positive Control tube if you cannot see the pellet.', crit:1}]},
+  {id:'l-posmix', title:'Rehydrate the pellet', view:'kit',
+   ask:'How do you make up the positive control?',
+   tip:'Flick down a Dilution Amies tube, pipette its liquid into the Positive Control tube, cap it and flick the liquid down onto the pellet.', src:'lot',
+   choices:[
+    {t:'Pipette Dilution Amies into the Positive Control tube, cap it, flick the liquid down', ok:1, obj:'qc'},
+    {t:'Add tap water', why:'Use the Dilution Amies from the kit.'},
+    {t:'Drop the pellet into the assay tube', why:'Rehydrate it in its own tube first.'}]},
+  {id:'l-poswait0', title:'Let it dissolve', view:'kit',
+   ask:'The liquid is on the pellet. How long before you use it?',
+   tip:'Five minutes of standing time lets the pellet dissolve.', src:'lot',
+   choices:[
+    {t:'Let it stand for 5 minutes', ok:1},
+    {t:'Use it straight away', why:'Undissolved control can give a failed positive. Wait the 5 minutes.'},
+    {t:'Leave it for an hour to be safe', why:'The instruction is 5 minutes, then mix and test.'}]},
+  {id:'l-poswait', wait:300, title:'Standing for 5 minutes', label:'Positive control dissolving', view:'kit'},
+  {id:'l-posscan', title:'Scan the positive control barcode', hud:'lotPos', view:'scan',
+   ask:'The screen asks for the positive control barcode.',
+   tip:'Same card as the negative, the other barcode. The analyser then asks you to add the positive control and scan the tube.', src:'lot',
+   key:['Scan'], fx:'cardQC'},
+  {id:'l-mix', task:'mix', title:'Mix the positive control', hud:'lotPosAdd', view:'kit',
+   ask:'Mix the control by pipetting it up and down, then say when it is mixed.',
+   tip:'Ten times, slowly, without making bubbles. Then it goes into the second new-lot tube.', src:'lot', fx:'lotTube'},
+  {id:'l-posrun', title:'Scan and insert', hud:'lotPosAdd', view:'scan',
+   ask:'The positive control is in the second tube. Finish the run.',
+   tip:'Scan, sleeve off, insert until it clicks.', src:'ug',
+   key:['Scan'], fx:'ctlRun'},
+  {id:'l-poswait2', run:900, title:'Positive control running', hud:'running', view:'front'},
+  {id:'l-posok', title:'Positive control result', hud:'posOk', view:'front',
+   ask:'The screen says: Positive control result accepted.',
+   tip:'Accepted means the run reported Strep A Detected. Confirm, remove the tube, then go Back to the Assay Menu.', src:'lot',
+   key:['Confirm'], fx:'eject'},
+  {id:'l-fail', title:'If a control is rejected', hud:'assayMenu2', view:'front',
+   ask:'Suppose the positive control had been rejected instead. What then?',
+   tip:'One repeat with a fresh control. Two failures means the lot or the analyser has a problem, and patients wait until it is solved.', src:'pi',
+   choices:[
+    {t:'Repeat it with a fresh control. If it fails again, stop patient testing on that lot and contact Roche', ok:1},
+    {t:'Start patient testing, one control passed', why:'Both controls must be accepted before the lot is used.', crit:1},
+    {t:'Keep repeating until one passes', why:'One repeat with a fresh control. If that fails too, stop and get help.'}]},
+  {id:'l-record', title:'Record it', hud:'assayMenu2', view:'front',
+   ask:'Add Lot is complete. Last job?',
+   tip:'The new lot now shows in the Assay Menu. Other analysers at your site can receive the lot through Tools instead of repeating Add Lot.', src:'lot',
+   choices:[
+    {t:'Check the new lot is listed, then write the lot, date, your ID and both control results in the QC record', ok:1},
+    {t:'Nothing, the analyser remembers', why:'The analyser stores the lot, but your site needs a QC record it can show an assessor.'},
+    {t:'Throw away the Package Insert Barcode Card', why:'Keep it with the lot until the lot is finished, in case it is needed again.'}]}
+  ]};
+
+/* ---------- Find the fault ---------- */
+var FAULTS = [
+ {id:'f-exp', title:'The date on the pouch',
+  ev:[{k:'today'},{k:'label',name:'Strep A assay tube',lot:'41028H',exp:'2026-09-30'},{k:'note',t:'Taken from the fridge this morning for the first patient.'}],
+  a1:[{t:'The tubes passed their use-by date on 30 September 2026', ok:1},{t:'The lot number is too short', why:'Lot numbers vary. Look at the date beside the hourglass symbol.'},{t:'Nothing, the pouch is sealed', why:'Sealed is not the same as in date. Read the date beside the hourglass.'}],
+  a2:[{t:'Take them out of stock. Never on a patient. Mark any kept for practice as expired', ok:1},{t:'Use them, PCR reagents last for years', why:'Do not use tubes past the date on the label.', crit:1},{t:'Scan one and see if the analyser accepts it', why:'The analyser does refuse an expired tube, but expired stock should never reach the bench.'}],
+  tip:'The analyser reads the use-by date in the tube barcode and will not run an expired tube. Expired stock still has to come off the shelf.', src:'faq'},
+ {id:'f-warm', title:'The weekend box',
+  ev:[{k:'therm',v:'24 °C',cap:'Treatment room'},{k:'label',name:'Strep A assay tube',lot:'51124A',exp:'2027-04-30'},{k:'note',t:'Box left on the bench on Friday at 4 pm. Found on Monday at 8 am.'}],
+  a1:[{t:'The box spent the weekend outside 2 to 8 °C', ok:1},{t:'The use-by date has passed', why:'The date is fine. Look at the storage symbol and where the box has been.'},{t:'Nothing, the pouches are sealed', why:'Sealed pouches still need 2 to 8 °C.'}],
+  a2:[{t:'Quarantine the box, mark it do not use, and ask your supervisor or Roche before any patient use', ok:1},{t:'Put it back in the fridge and carry on', why:'Cooling it again does not undo three nights at room temperature.', crit:1},{t:'Freeze it to make up for the warm time', why:'Freezing is also outside the labelled range.'}],
+  tip:'Storage outside the labelled range is a call for your supervisor and the manufacturer, not the operator. Your site should have a written response for it.', src:'gde'},
+ {id:'f-drop', title:'The dropped tube',
+  ev:[{k:'note',t:'You opened the pouch. The tube slipped from your glove and hit the floor. It looks fine.'}],
+  a1:[{t:'A tube dropped after leaving its pouch cannot be trusted', ok:1},{t:'Gloves should not be worn', why:'Gloves are right. The problem is the drop.'},{t:'Nothing, it is not cracked', why:'The seals between the reagent segments can break without anything showing.'}],
+  a2:[{t:'Discard it and start again with a new tube', ok:1},{t:'Use it, it looks fine', why:'Do not use a tube dropped after removal from its foil pouch.', crit:1},{t:'Shake it to re-mix the reagents', why:'The reagents are meant to stay in separate segments.'}],
+  tip:'The insert is direct on this: do not use a tube that has been dropped after removal from its pouch.', src:'pi'},
+ {id:'f-swab', title:'The wrong swab',
+  ev:[{k:'swabs'},{k:'note',t:'A sample arrives from the treatment room: a cotton bud on a wooden stick, in a dry tube.'}],
+  a1:[{t:'Wrong swab type, and no liquid Amies medium', ok:1},{t:'The stick is too long', why:'Length is not the issue. Look at what the swab is made of and what it is sitting in.'},{t:'Nothing, a swab is a swab', why:'This test accepts flocked swabs in liquid Amies only.'}],
+  a2:[{t:'Do not test it. Collect again with a flocked swab into 1 mL of liquid Amies', ok:1},{t:'Add water to the tube and test that', why:'Water is not the validated medium and cotton and wood are excluded.', crit:1},{t:'Rub it onto a flocked swab and test that', why:'A second-hand sample is not a sample. Collect again.'}],
+  tip:'Cotton swabs, calcium alginate swabs and wooden shafts are excluded by the insert. The sample has to be in 1 mL of liquid Amies.', src:'pi'},
+ {id:'f-seal', title:'The hard push',
+  ev:[{k:'note',t:'Adding the sample, you pushed the pipette tip down hard and felt it go through the bottom of the sample compartment.'}],
+  a1:[{t:'The seal at the bottom of the sample compartment is punctured', ok:1},{t:'Too much sample went in', why:'The analyser copes with extra sample. The fault is the puncture.'},{t:'The pipette was squeezed too slowly', why:'Slow is correct. The fault is the puncture.'}],
+  a2:[{t:'Discard the tube and the pipette. Start again with new ones', ok:1},{t:'Carry on, the analyser will sort it out', why:'A punctured seal lets sample into the reagents early. Discard and restart.', crit:1},{t:'Tape over the hole', why:'Discard the tube and the pipette.'}],
+  tip:'Stop the tip near the bottom of the sample compartment, watching through the window in the sleeve. If the tube or seal is damaged, both tube and pipette are discarded.', src:'qri'},
+ {id:'f-4h', title:'The forgotten tube',
+  ev:[{k:'clock',a:'09:10',la:'Sample added to the tube',b:'14:05',lb:'Now'},{k:'note',t:'The tube was put aside when an emergency came in. It has not been run.'}],
+  a1:[{t:'More than 4 hours have passed since the sample was added', ok:1},{t:'The tube should have gone back in the fridge', why:'A loaded tube can wait at room temperature. The problem is how long.'},{t:'Nothing, it can run any time today', why:'There is a limit. Work out the hours.'}],
+  a2:[{t:'Discard that tube and repeat with a new one', ok:1},{t:'Run it now', why:'The run must start no later than 4 hours after the sample is added.', crit:1},{t:'Top it up with more sample and run it', why:'A tube that has had sample added is never re-used or topped up.'}],
+  tip:'Start the run as soon as possible, and no later than 4 hours after adding the sample.', src:'qri'},
+ {id:'f-48h', title:'The swab from Monday',
+  ev:[{k:'clock',a:'Mon 10:00',la:'Swab collected',b:'Thu 11:00',lb:'Now'},{k:'note',t:'Kept capped in the fridge the whole time.'}],
+  a1:[{t:'The sample is older than 48 hours', ok:1},{t:'It should have been frozen', why:'Strep A samples are not frozen.'},{t:'Nothing, it was refrigerated', why:'Refrigeration gives you 48 hours, not three days.'}],
+  a2:[{t:'Collect a new swab', ok:1},{t:'Test it anyway', why:'Past 48 hours the sample is outside what the test was validated on.'},{t:'Warm it to room temperature first', why:'Temperature is not the issue. Age is.'}],
+  tip:'In liquid Amies the sample is stable for up to 48 hours at 2 to 8 °C or 20 to 25 °C.', src:'faq'},
+ {id:'f-place', title:'Where the analyser sits',
+  ev:[{k:'plan'}],
+  a1:[{t:'No gap behind for airflow, the front is blocked and it sits in direct sun', ok:1},{t:'It is too far from the fridge', why:'Distance to the fridge is not a requirement. Look at the wall, the box and the window.'},{t:'Nothing, it fits on the bench', why:'Look behind it, in front of it and at the window.'}],
+  a2:[{t:'Move it: level, stable bench, 10 cm clear behind, 6 cm clear in front, out of direct sunlight', ok:1},{t:'Point a desk fan at it', why:'Fix the placement.'},{t:'Leave it, it has worked so far', why:'Blocked vents and sun lead to temperature errors and failed runs.'}],
+  tip:'The analyser needs 10 cm clear behind for airflow and 6 cm clear in front for scanning, on a level, vibration-free surface out of direct sunlight. Operating range is 15 to 32 °C.', src:'ug'},
+ {id:'f-inv', title:'The file note',
+  ev:[{k:'screen',big:'Assay Invalid'},{k:'note',t:'File note written by the operator: Strep test negative.'}],
+  a1:[{t:'An invalid run has been recorded as a negative result', ok:1},{t:'The note is too short', why:'Length is not the problem. Compare the note with the screen.'},{t:'Nothing, invalid means nothing was found', why:'Invalid means the analyser could not tell either way.'}],
+  a2:[{t:'Correct the record, tell the clinician and repeat the test with a new tube', ok:1},{t:'Leave it, the patient has gone home', why:'A wrong negative on file can change treatment. Correct it and tell the clinician.', crit:1},{t:'Record it as positive to be safe', why:'Record what the analyser reported, then repeat.'}],
+  tip:'Repeats are routine work. In one independent clinic study about 1 run in 15 ended without a result, so keep spare tubes and know the repeat pathway.', src:'mayo'},
+ {id:'f-open', title:'A look inside',
+  ev:[{k:'note',t:'After a run, a colleague unscrews the used tube to check the colour of the liquid.'}],
+  a1:[{t:'A used tube has been opened', ok:1},{t:'They did not wait long enough', why:'There is no safe wait. A used tube is never opened.'},{t:'Nothing, the run had finished', why:'After the run the tube holds amplified DNA.'}],
+  a2:[{t:'Close it and bin it, then clean the area with 5 to 10% bleach followed by isopropanol, as your site procedure sets out', ok:1},{t:'Leave it open to dry out', why:'Close it, bin it and clean the area.'},{t:'Run the next patient quickly', why:'Contamination from a positive tube can make the next results falsely positive. Clean first.', crit:1}],
+  tip:'Do not open the tube cap during or after a run. The test is sensitive enough that contamination from an earlier positive can cause false positives.', src:'pi'},
+ {id:'f-leak', title:'Liquid in the slot',
+  ev:[{k:'note',t:'You lift out a finished tube and see liquid inside the tube slot.'}],
+  a1:[{t:'A tube has leaked inside the analyser', ok:1},{t:'Condensation, which is normal', why:'Liquid in the slot is treated as a leak.'},{t:'The tube was removed too slowly', why:'Slowly is correct. The fault is the leak.'}],
+  a2:[{t:'Stop using the analyser and contact Roche. Bin the tube under your site policy', ok:1},{t:'Run the cleaning tool', why:'The cleaning tool is only for when the screen says Use cleaning tool. It does not decontaminate.'},{t:'Spray bleach into the slot', why:'Never spray or pour liquid onto or into the analyser.', crit:1}],
+  tip:'If a leak happened inside the analyser, stop using it and contact your Roche representative. The cleaning tool is not for biohazard contamination.', src:'ug'},
+ {id:'f-neg', title:'The plan in the notes',
+  ev:[{k:'screen',big:'Strep A Not Detected'},{k:'note',t:'Remote community clinic. Child aged 7, sore throat and fever. Written before the clinician has seen the child: test negative, no treatment, send home.'}],
+  a1:[{t:'A negative test is being used on its own to decide treatment for a child at high risk', ok:1},{t:'The test should have been run twice', why:'A valid result is not repeated. Look at who made the treatment decision and on what.'},{t:'Nothing, the test is accurate', why:'Accurate is not the same as sufficient on its own.'}],
+  a2:[{t:'Hand the result to the clinician, who decides under the local rheumatic fever guideline', ok:1},{t:'Send the child home, the result is clear', why:'The insert says a negative is not the only basis for treatment, and national guidance for high-risk children is to treat without waiting for results.', crit:1},{t:'Change the result to positive', why:'Never alter a result. Pass it on as reported.'}],
+  tip:'The operator reports. The clinician decides. RHDAustralia advises that children in high-risk groups start antibiotics for a sore throat once the swab is taken, without waiting for the result.', src:'rhd'}
+];
+
+/* ---------- Quiz bank ---------- */
+var QUIZ = [
+ {q:'Where are unopened assay tubes stored?', a:['In the fridge at 2 to 8 °C','In a cupboard at room temperature','In the freezer'], why:'Tubes and the control kit are stored at 2 to 8 °C.', src:'pi'},
+ {q:'When do you open an assay tube pouch?', a:['Only when you are ready to run that test','At the start of the shift','As soon as the box arrives'], why:'Keep the pouch sealed until you are ready to test.', src:'pi'},
+ {q:'Which sample is this test made for?', a:['A throat swab in liquid Amies medium','A swab from a skin sore','A nasal swab in viral transport medium'], why:'The intended use is throat swabs from people with signs and symptoms of pharyngitis.', src:'pi'},
+ {q:'Where should the swab touch?', a:['Both tonsils and the back of the throat','The tongue and the inside of the cheeks','The front teeth and gums'], why:'Tonsils, back of the throat and any white patches. Keep off the tongue, cheeks, teeth and gums.', src:'pi'},
+ {q:'How many times is the swab swirled against the tube wall?', a:['3','1','10'], why:'Three swirls, then snap the shaft and leave the swab in the tube.', src:'qri'},
+ {q:'How long is the sample tube shaken before pipetting?', a:['5 seconds, hard','It is not shaken','1 minute, gently'], why:'Shake vigorously for 5 seconds.', src:'qri'},
+ {q:'To draw up sample, when is the pipette bulb squeezed?', a:['Before the tip goes into the liquid','After the tip is in the liquid','It makes no difference'], why:'Squeeze flat first, dip, then let go slowly. Squeezing in the liquid blows air through the sample.', src:'qri'},
+ {q:'In the assay tube, when do you let go of the bulb?', a:['After the tip is out of the tube','As soon as the liquid is out','Halfway through'], why:'Keep it squeezed until the pipette is out, or it sucks sample back up.', src:'qri'},
+ {q:'How soon must the run start after the sample is added?', a:['As soon as possible, and no later than 4 hours','Within 48 hours','Within 1 minute or the tube is wasted'], why:'No later than 4 hours after adding the sample.', src:'qri'},
+ {q:'How long is a swab in liquid Amies good for?', a:['Up to 48 hours at 2 to 8 °C or 20 to 25 °C','Up to a week in the fridge','Up to a month in the freezer'], why:'48 hours, fridge preferred. Do not freeze.', src:'faq'},
+ {q:'Why is the tube scanned twice?', a:['To confirm the tube going in is the tube scanned at the start','To read the lot number twice','Because the first scan often fails'], why:'It is a safety check that the scanned tube and the inserted tube are the same.', src:'faq'},
+ {q:'The door closes before the tube is in. What now?', a:['Scan the tube barcode again, then insert','Push the door open by hand','Throw the tube away'], why:'Re-scan and insert. Do not open the door by hand unless the screen tells you to.', src:'qri'},
+ {q:'About how long does a run take?', a:['15 minutes','2 minutes','1 hour'], why:'Sample to result is about 15 minutes.', src:'pi'},
+ {q:'Assay Invalid means:', a:['No result. Repeat with a new tube','Negative','Positive'], why:'The analyser could not tell either way.', src:'pi'},
+ {q:'The repeat is also invalid. What next?', a:['Send a specimen to the laboratory for testing by another method','Record it as negative','Keep repeating until it works'], why:'Repeated invalid or indeterminate results go to a laboratory.', src:'qri'},
+ {q:'Which is true of a Strep A Not Detected result?', a:['It does not rule out infection and is not the only basis for treatment','It proves the sore throat is viral','It means the swab was taken badly'], why:'That is the limitation stated in the insert.', src:'pi'},
+ {q:'Before patient tests on a new lot of tubes you must:', a:['Run Add Lot with a negative and a positive control','Run one patient sample twice','Do nothing if the box is sealed'], why:'Each new lot is validated with both controls.', src:'lot'},
+ {q:'A control is rejected, and so is the repeat with a fresh control.', a:['Stop patient testing on that lot and contact Roche','Use the lot anyway','Try a third and a fourth time'], why:'Do not test patients if repeat controls fail.', src:'pi'},
+ {q:'After adding Dilution Amies to the Positive Control pellet you:', a:['Let it stand 5 minutes, then pipette up and down 10 times','Use it straight away','Shake it for a minute'], why:'Five minutes to dissolve, then mix 10 times without bubbles.', src:'lot'},
+ {q:'How is the outside of the analyser cleaned?', a:['With a cloth dampened with 70% isopropanol, or 5 to 10% bleach followed by two wipes of 70% isopropanol','By spraying bleach straight onto it','Under running water'], why:'Dampened cloth only. Never spray or pour liquid onto the analyser.', src:'ug'},
+ {q:'When is the cleaning tool used?', a:['Only when the screen says Use cleaning tool','After every positive result','After a tube leaks inside'], why:'It does not decontaminate. A leak inside means stop and contact Roche.', src:'ug'},
+ {q:'How much clear space does the analyser need?', a:['10 cm behind and 6 cm in front','None','1 metre on every side'], why:'10 cm behind for airflow, 6 cm in front for scanning.', src:'ug'},
+ {q:'A tube is dropped after it leaves the pouch.', a:['Discard it and use a new one','Use it if it is not cracked','Shake it and use it'], why:'A dropped tube is not used.', src:'pi'},
+ {q:'What happens to a tube after its run?', a:['Straight into clinical waste, never opened','It is opened to check the colour','It is kept for a repeat run'], why:'Never open a tube during or after a run.', src:'pi'},
+ {q:'Which swab can be used?', a:['A flocked swab in 1 mL liquid Amies','A cotton swab on a wooden stick','A calcium alginate swab'], why:'Cotton, calcium alginate and wooden shafts are excluded.', src:'pi'},
+ {q:'Whose login runs the test?', a:['Your own, every time','Whoever logged on first that day','The ADMIN account'], why:'Every action is logged against the user who is logged on.', src:'faq'}
+];
+
+/* ---------- Site checklist ---------- */
+var CHECKS = [
+ ['c-artg','Confirmed with Roche Diagnostics Australia that the analyser and the Strep A test are on the ARTG for our intended use'],
+ ['c-ifu','The instructions for use and User Guide supplied with our kit are on hand, not a web copy from another country'],
+ ['c-sup','A named point-of-care testing supervisor'],
+ ['c-proto','A written clinical protocol for what each result means for treatment, signed off by our clinicians'],
+ ['c-bench','Level, stable bench out of direct sun, 10 cm clear behind, 6 cm clear in front, room at 15 to 32 °C'],
+ ['c-power','Supplied power supply on a grounded outlet, with a UPS considered'],
+ ['c-fridge','Fridge at 2 to 8 °C with a temperature log and a written response for excursions'],
+ ['c-stock','Consumables log with lot numbers and use-by dates, and expired stock removed'],
+ ['c-users','Every operator has their own login. No shared IDs'],
+ ['c-train','Operators trained by a qualified person and assessed as competent before testing patients'],
+ ['c-reg','Competency register with assessment dates and triggers for reassessment'],
+ ['c-qc','Add Lot run and recorded for every new lot, plus any extra controls our policy sets'],
+ ['c-eqa','External quality assurance, or an agreed alternative where no program exists'],
+ ['c-rec','Results recorded at the time of testing with patient ID, operator, analyser and tube lot'],
+ ['c-clean','Cleaning, spill and clinical waste procedure'],
+ ['c-down','Downtime plan, spare tubes for repeats, and the Roche support contact'],
+ ['c-inc','Incident reporting for errors, failed controls and corrective action']
+];
+
+/* 3D bench. Schematic models only: not to scale, no maker's marks.
+   1 unit = 10 cm. Analyser front faces +Z. Needs THREE r128 (UMD). */
+var Bench = (function(){
+'use strict';
+var T, R, scene, cam, cv, host, hotBox, ok=false, dirty=true, tweens=[], fast=false, raf=0, live=false, epoch=0, asp=1.6;
+var o={}, hot=[], onHot=null, onPick=null, picks=[], scr={}, inset=[0,0];
+var V={th:.42,ph:1.1,r:13.8,tx:.8,ty:.7,tz:.2};
+var VIEWS={
+  wide:  {th:.42, ph:1.1, r:13.8,tx:.8, ty:.7, tz:.2},
+  front: {th:.12, ph:1.28,r:6.0, tx:.2, ty:1.0, tz:.3},
+  top:   {th:.5,  ph:.72, r:6.6, tx:.3, ty:1.4, tz:.7},
+  back:  {th:3.55,ph:1.22,r:5.8, tx:0,  ty:1.0, tz:-.6},
+  scan:  {th:.55, ph:1.0, r:6.8, tx:.6, ty:.5,  tz:1.4},
+  kit:   {th:.3,  ph:.92, r:6.4, tx:2.3,ty:.3,  tz:1.0},
+  fridge:{th:-.3, ph:1.15,r:7.2, tx:-2.8,ty:1.2,tz:-.6}
+};
+var P={ tubeRack:[1.55,.14,.9], sampRack:[2.02,.14,.9], pip:[1.0,.04,1.95], pouch:[2.9,.03,1.75],
+        scanA:[-.72,.09,2.8], scanB:[-.72,.09,1.95], above:[0,2.55,.85], inside:[0,.3,.85], bin:[4.3,1.7,-1.6],
+        cardPI:[3.3,.012,.45], cardQC:[4.0,.012,.55] };
+var qUp, qLie, qPip, qFlat;
+var F='"Atkinson Hyperlegible Next","Segoe UI",Arial,sans-serif';
+
+function mat(c,p){ var m=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:0,envMapIntensity:.28},p||{})); return m; }
+function shadow(m){ m.castShadow=true; m.receiveShadow=true; return m; }
+function rbox(w,h,d,r,m){
+  var b=Math.min(r*.5,.03,d/2-.001), W=w-2*b, H=h-2*b; r=Math.min(r,W/2-.001,H/2-.001);
+  var s=new T.Shape(), x=-W/2, y=-H/2;
+  s.moveTo(x+r,y); s.lineTo(x+W-r,y); s.quadraticCurveTo(x+W,y,x+W,y+r); s.lineTo(x+W,y+H-r); s.quadraticCurveTo(x+W,y+H,x+W-r,y+H);
+  s.lineTo(x+r,y+H); s.quadraticCurveTo(x,y+H,x,y+H-r); s.lineTo(x,y+r); s.quadraticCurveTo(x,y,x+r,y);
+  var g=new T.ExtrudeGeometry(s,{depth:Math.max(.001,d-2*b),bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:3,curveSegments:8});
+  g.translate(0,0,-(d-2*b)/2);
+  return shadow(new T.Mesh(g,m));
+}
+function box(w,h,d,m){ return shadow(new T.Mesh(new T.BoxGeometry(w,h,d),m)); }
+function cyl(r,h,m,seg){ return shadow(new T.Mesh(new T.CylinderGeometry(r,r,h,seg||24),m)); }
+function add(p,m,x,y,z){ m.position.set(x||0,y||0,z||0); p.add(m); return m; }
+function ctex(w,h,draw){ var c=document.createElement('canvas'); c.width=w; c.height=h; var x=c.getContext('2d'); draw(x,w,h);
+  var t=new T.CanvasTexture(c); t.encoding=T.sRGBEncoding; t.anisotropy=4; return t; }
+function bars(x,x0,y0,w,h,seed){ var s=seed||7, px=x0; x.fillStyle='#111';
+  while(px<x0+w){ s=(s*9301+49297)%233280; var bw=1+Math.floor(s/233280*4); if(px+bw>x0+w) break; x.fillRect(px,y0,bw,h); s=(s*9301+49297)%233280; px+=bw+1+Math.floor(s/233280*3); } }
+function plane(w,h,tex,basic){ var m=basic?new T.MeshBasicMaterial({map:tex,toneMapped:false}):new T.MeshStandardMaterial({map:tex,roughness:.7});
+  var p=new T.Mesh(new T.PlaneGeometry(w,h),m); p.receiveShadow=!basic; return p; }
+function tag(g,id){ g.traverse(function(c){ if(c.isMesh){ c.userData.pick=id; picks.push(c); } }); }
+function place(ob,p,q){ ob.position.set(p[0],p[1],p[2]); if(q) ob.quaternion.copy(q); }
+
+function build(){
+  var M={ white:mat(0xeef1f4,{roughness:.42}), grey:mat(0x8b9398,{roughness:.6}), dgrey:mat(0x596169,{roughness:.6}), dark:mat(0x161c23,{roughness:.5}),
+    key:mat(0xa3aab0,{roughness:.5}), blue:mat(0x3d4eb0,{roughness:.32}), bench:mat(0x5a6c8a,{roughness:.93}),
+    clear:new T.MeshStandardMaterial({color:0xf5f9ff,transparent:true,opacity:.4,roughness:.12,envMapIntensity:.6}),
+    liquid:new T.MeshStandardMaterial({color:0xbfe0ee,transparent:true,opacity:.75,roughness:.2,envMapIntensity:.5}),
+    foil:mat(0xd3dae0,{roughness:.3,metalness:1,envMapIntensity:1.3}), cap:mat(0x2f7fd0,{roughness:.4}), yellow:mat(0xf0bf2c,{roughness:.6}),
+    green:mat(0x2e9d5e,{roughness:.45}), orange:mat(0xe9812b,{roughness:.45}), silver:mat(0xc9d0d6,{roughness:.35,metalness:.8,envMapIntensity:1}),
+    red:new T.MeshBasicMaterial({color:0xff2b20}), usb:mat(0x2f6fd6,{roughness:.4}) };
+  o.M=M;
+  qUp=new T.Quaternion();
+  qLie=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0,0,1),new T.Vector3(1,0,0),new T.Vector3(0,1,0)));
+  qPip=new T.Quaternion().setFromEuler(new T.Euler(0,.5,Math.PI/2));
+  qFlat=new T.Quaternion().setFromEuler(new T.Euler(0,-.18,0));
+
+  // bench slab
+  var slab=rbox(11.6,.3,6.8,.06,M.bench); slab.castShadow=false; add(scene,slab,0,-.15,0);
+
+  /* ---- analyser ---- */
+  var an=new T.Group(); scene.add(an); o.an=an;
+  add(an,rbox(1.14,1.8,2.36,.12,M.grey),0,.96,-.02);
+  [[-.42,.95],[.42,.95],[-.42,-1.0],[.42,-1.0]].forEach(function(p){ add(an,cyl(.07,.06,M.dark),p[0],.03,p[1]); });
+  add(an,rbox(1.14,1.5,.1,.1,M.white),0,1.11,1.2);
+  add(an,rbox(.98,.86,.06,.07,M.white),0,1.37,1.265);
+  add(an,rbox(.82,.64,.02,.03,M.dark),0,1.39,1.297);
+  var sc=document.createElement('canvas'); sc.width=512; sc.height=384; scr.cv=sc; scr.ctx=sc.getContext('2d');
+  scr.tex=new T.CanvasTexture(sc); scr.tex.encoding=T.sRGBEncoding; scr.tex.anisotropy=4;
+  add(an,plane(.76,.57,scr.tex,true),0,1.39,1.31);
+  [-.33,-.11,.11,.33].forEach(function(x){ add(an,rbox(.17,.065,.035,.03,M.key),x,.87,1.262); });
+  [[0,.71],[-.15,.6],[.15,.6],[0,.49]].forEach(function(p){ var b=cyl(.058,.03,M.key); b.rotation.x=Math.PI/2; add(an,b,p[0],p[1],1.26); });
+  var led=new T.Mesh(new T.SphereGeometry(.022,12,12),new T.MeshBasicMaterial({color:0x4dff88})); add(an,led,.24,.78,1.256);
+  var pb=cyl(.046,.03,M.dgrey); pb.rotation.x=Math.PI/2; add(an,pb,.42,.62,1.258);
+  add(an,box(.6,.1,.16,M.dark),0,.31,1.14);
+  add(an,box(.34,.02,.08,new T.MeshBasicMaterial({color:0x7a0d0a})),0,.255,1.16);
+  add(an,box(.46,.03,.34,M.dgrey),0,1.872,.85);
+  add(an,box(.3,.012,.13,M.dark),0,1.89,.85);
+  o.lid=add(an,rbox(.36,.024,.22,.01,M.white),0,1.9,.85); o.lid.rotation.x=0;
+  // back
+  add(an,rbox(1.02,1.62,.04,.06,M.dgrey),0,.99,-1.21);
+  add(an,box(.28,.9,.02,M.dark),.33,1.28,-1.232);
+  add(an,box(.07,.15,.02,M.usb),.28,1.6,-1.245); add(an,box(.07,.15,.02,M.usb),.38,1.6,-1.245);
+  add(an,box(.1,.3,.02,M.silver),.33,1.3,-1.245); add(an,box(.07,.18,.006,M.white),.33,1.3,-1.257);
+  add(an,box(.15,.13,.03,M.dark),.33,1.0,-1.245);
+  add(an,new T.Mesh(new T.SphereGeometry(.012,8,8),new T.MeshBasicMaterial({color:0x4dff88})),.38,.95,-1.262);
+  add(an,box(.66,.74,.012,M.dark),-.16,1.25,-1.228);
+  for(var i=0;i<7;i++) add(an,box(.64,.034,.03,M.dgrey),-.16,.95+i*.1,-1.24);
+  var pj=cyl(.06,.05,M.dark); pj.rotation.x=Math.PI/2; add(an,pj,-.3,.5,-1.25);
+  var curve=new T.CatmullRomCurve3([new T.Vector3(-.3,.5,-1.27),new T.Vector3(-.3,.42,-1.7),new T.Vector3(-.6,.04,-2.1),new T.Vector3(-2.2,.04,-2.6),new T.Vector3(-5.6,.04,-2.9)]);
+  var cable=new T.Mesh(new T.TubeGeometry(curve,40,.025,8,false),M.dark); cable.castShadow=true; an.add(cable);
+  var lab=plane(.5,.17,ctex(256,88,function(x,w,h){ x.fillStyle='#f4f4f4'; x.fillRect(0,0,w,h); x.fillStyle='#222'; x.font='600 15px '+F; x.fillText('Analyser',10,20);
+    x.strokeStyle='#222'; x.lineWidth=2; x.beginPath(); x.moveTo(26,36); x.lineTo(44,68); x.lineTo(8,68); x.closePath(); x.stroke(); x.font='500 12px '+F; x.fillText('LASER 2',60,52); x.fillText('15 V DC',150,52);
+    x.fillStyle='#777'; x.fillRect(60,62,180,3); x.fillRect(60,70,150,3); }));
+  lab.rotation.y=Math.PI; add(an,lab,.2,.5,-1.2325);
+  add(an,box(.03,.07,.02,M.dark),-.05,.3,-1.232);
+  tag(an,'door');
+
+  /* ---- rack ---- */
+  var rack=new T.Group(); o.rack=rack; scene.add(rack); rack.position.set(1.8,0,.9);
+  add(rack,rbox(1.0,.24,.5,.05,M.white),0,.12,0);
+  add(rack,cyl(.1,.02,M.dark),-.25,.245,0); add(rack,cyl(.085,.02,M.dark),.22,.245,0);
+
+  /* ---- assay tube ---- */
+  var tube=new T.Group(); o.tube=tube; scene.add(tube);
+  var frame=mat(0xcbd5e1,{roughness:.3}), seg=mat(0x6db6d6,{roughness:.25});
+  add(tube,box(.2,1.38,.045,frame),0,.69,0);
+  for(i=0;i<7;i++) add(tube,rbox(.12,.13,.075,.04,seg),0,.16+i*.145,0);
+  add(tube,box(.13,.2,.085,mat(0xe9eef5,{roughness:.2})),0,1.26,0);
+  add(tube,cyl(.08,.13,M.white),0,1.44,0);
+  var sl=new T.Group(); o.sleeve=sl; tube.add(sl);
+  add(sl,rbox(.3,.96,.16,.04,M.blue),0,.5,0);
+  var bl=plane(.2,.5,ctex(128,320,function(x,w,h){ x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.save(); x.translate(w,0); x.rotate(Math.PI/2);
+    x.fillStyle='#111'; x.font='600 15px '+F; x.fillText('Strep A assay tube',10,22); x.font='500 13px '+F; x.fillText('LOT 51124A   2027-04',10,42); bars(x,10,54,300,56,11); x.restore(); }));
+  add(sl,bl,0,.5,.0815);
+  add(sl,box(.1,.14,.004,new T.MeshStandardMaterial({color:0xdfe6ff,transparent:true,opacity:.55,roughness:.1})),0,.9,.081);
+  tag(tube,'tube');
+
+  /* ---- sample tube ---- */
+  var sm=new T.Group(); o.samp=sm; scene.add(sm);
+  add(sm,cyl(.066,.62,M.clear),0,.31,0); add(sm,cyl(.056,.2,M.liquid),0,.11,0);
+  add(sm,cyl(.008,.42,M.white,8),0,.3,0); add(sm,cyl(.022,.09,mat(0xf3e9c8,{roughness:.9}),10),0,.1,0);
+  add(sm,cyl(.0675,.26,mat(0xffffff,{roughness:.8})),0,.4,0);
+  add(sm,cyl(.08,.14,M.cap),0,.69,0);
+  tag(sm,'samp');
+
+  /* ---- pipette ---- */
+  var pp=new T.Group(); o.pip=pp; scene.add(pp);
+  add(pp,cyl(.014,.9,M.clear,10),0,.45,0);
+  var bulb=new T.Mesh(new T.SphereGeometry(.05,16,12),M.clear); bulb.scale.set(1,2.3,1); bulb.castShadow=true; add(pp,bulb,0,1.0,0);
+  tag(pp,'pip');
+
+  /* ---- pouch ---- */
+  var po=new T.Group(); o.pouch=po; scene.add(po);
+  var pm=rbox(.6,1.4,.035,.04,M.foil); pm.rotation.x=-Math.PI/2; po.add(pm);
+  var pl=plane(.44,.8,ctex(220,400,function(x,w,h){ x.fillStyle='rgba(255,255,255,0)'; x.clearRect(0,0,w,h); x.save(); x.translate(w,0); x.rotate(Math.PI/2);
+    x.fillStyle='#161616'; x.font='700 22px '+F; x.fillText('Strep A assay tube',16,34); x.font='500 16px '+F; x.fillText('IVD      2 to 8 °C',16,62);
+    x.fillText('REF 0734 1911 190',16,96); x.fillText('LOT 51124A',16,120); x.fillText('Use by 2027-04-30',16,144); x.restore(); }));
+  pl.material.transparent=true; pl.rotation.x=-Math.PI/2; add(po,pl,0,.02,0);
+  tag(po,'pouch');
+
+  /* ---- barcode cards ---- */
+  function card(title,l1,l2,seed){ var g=new T.Group(); var b=rbox(.56,.86,.012,.04,M.white); b.rotation.x=-Math.PI/2; g.add(b);
+    var p=plane(.5,.8,ctex(200,320,function(x,w,h){ x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.fillStyle='#111'; x.font='700 17px '+F; x.fillText(title,12,28);
+      x.font='500 13px '+F; x.fillText(l1,12,58); bars(x,12,68,176,58,seed); if(l2){ x.fillText(l2,12,170); bars(x,12,180,176,58,seed+5); } }));
+    p.rotation.x=-Math.PI/2; add(g,p,0,.008,0); scene.add(g); return g; }
+  o.cardPI=card('Package insert','Lot barcode',null,3); o.cardQC=card('Control kit','Negative control','Positive control',17);
+  tag(o.cardPI,'cards'); tag(o.cardQC,'cards');
+
+  /* ---- QC kit ---- */
+  var qc=new T.Group(); o.qc=qc; scene.add(qc); qc.position.set(3.4,0,-.55);
+  add(qc,rbox(.95,.14,.5,.04,M.white),0,.07,0);
+  for(i=0;i<3;i++){ add(qc,cyl(.05,.32,M.clear),-.3+i*.3,.3,-.1); add(qc,cyl(.058,.09,M.green),-.3+i*.3,.5,-.1);
+                    add(qc,cyl(.05,.32,M.clear),-.3+i*.3,.3,.12); add(qc,cyl(.058,.09,M.orange),-.3+i*.3,.5,.12); add(qc,cyl(.04,.12,M.liquid),-.3+i*.3,.21,.12); }
+  tag(qc,'qc');
+
+  /* ---- clinical waste ---- */
+  var bin=new T.Group(); o.bin=bin; scene.add(bin); bin.position.set(4.3,0,-1.6);
+  add(bin,rbox(.95,1.0,.95,.08,M.yellow),0,.5,0); add(bin,box(.6,.02,.6,M.dark),0,1.0,0);
+  var bt=plane(.7,.3,ctex(280,120,function(x,w,h){ x.fillStyle='#f0bf2c'; x.fillRect(0,0,w,h); x.fillStyle='#161616'; x.font='700 30px '+F; x.fillText('Clinical waste',22,70); }));
+  add(bin,bt,0,.55,.478); tag(bin,'bin');
+
+  /* ---- fridge ---- */
+  var fr=new T.Group(); o.fridge=fr; scene.add(fr); fr.position.set(-3.5,0,-1.7);
+  add(fr,rbox(2.0,2.5,1.5,.08,M.white),0,1.25,-.25);
+  add(fr,box(1.78,2.26,.01,M.dark),0,1.25,.505);
+  add(fr,box(1.7,.03,.08,M.key),0,.95,.55); add(fr,box(1.7,.03,.08,M.key),0,1.6,.55);
+  add(fr,box(.8,.3,.07,mat(0xdfe6f7,{roughness:.6})),-.2,1.12,.55); add(fr,box(.8,.07,.072,M.blue),-.2,1.2,.551);
+  add(fr,box(.5,.22,.07,M.white),.45,1.73,.55);
+  var piv=new T.Group(); o.fdoor=piv; piv.position.set(-1.0,0,.6); fr.add(piv);
+  add(piv,rbox(2.0,2.5,.12,.08,M.white),1.0,1.25,.06);
+  add(piv,rbox(.07,.9,.07,.03,M.key),1.82,1.3,.15);
+  o.ftex=ctex(160,60,function(x,w,h){ x.fillStyle='#0b1a12'; x.fillRect(0,0,w,h); x.fillStyle='#6dffa8'; x.font='700 34px '+F; x.fillText('4.1 °C',22,42); });
+  add(piv,plane(.5,.19,o.ftex,true),.45,2.2,.125);
+  tag(fr,'fridge');
+
+  /* ---- scan beam ---- */
+  var bm=new T.Group(); o.beam=bm; scene.add(bm); bm.visible=false;
+  var bg=new T.BufferGeometry(); bg.setAttribute('position',new T.BufferAttribute(new Float32Array([0,.26,1.17, -.46,.18,1.95, .46,.18,1.95]),3));
+  bm.add(new T.Mesh(bg,new T.MeshBasicMaterial({color:0xff2b20,transparent:true,opacity:.2,side:T.DoubleSide,depthWrite:false})));
+  add(bm,new T.Mesh(new T.BoxGeometry(.92,.005,.016),M.red),0,.181,1.95);
+}
+
+/* ---------- tweens ---------- */
+function ease(k){ return k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; }
+function tw(dur,step){
+  if(fast||dur<=0||!live){ step(1); dirty=true; return Promise.resolve(); }
+  return new Promise(function(res){ tweens.push({t0:performance.now(),dur:dur,step:step,res:res,e:epoch}); });
+}
+function wait(ms){ if(fast||!live) return Promise.resolve(); var e=epoch; return new Promise(function(r){ setTimeout(function(){ r(); },ms); }); }
+function seq(fns){ var e=epoch; return fns.reduce(function(p,f){ return p.then(function(){ if(e!==epoch) return; return f(); }); },Promise.resolve()); }
+function moveTo(ob,p,q,dur){ var p0=ob.position.clone(), q0=ob.quaternion.clone(), p1=p?new T.Vector3(p[0],p[1],p[2]):p0, q1=q||q0;
+  return tw(dur,function(k){ ob.position.lerpVectors(p0,p1,k); ob.quaternion.copy(q0).slerp(q1,k); }); }
+function tick(now){
+  raf=requestAnimationFrame(tick);
+  if(tweens.length){
+    for(var i=tweens.length-1;i>=0;i--){ var w=tweens[i]; if(w.e!==epoch){ tweens.splice(i,1); w.res(); continue; }
+      var k=Math.min(1,(now-w.t0)/w.dur); w.step(ease(k)); if(k>=1){ tweens.splice(i,1); w.res(); } }
+    dirty=true;
+  }
+  if(dirty) frame();
+}
+function applyCam(){
+  var k=Math.max(1,1.45/asp), r=V.r*k, sp=Math.sin(V.ph);
+  cam.position.set(V.tx+r*sp*Math.sin(V.th), V.ty+r*Math.cos(V.ph), V.tz+r*sp*Math.cos(V.th)); cam.lookAt(V.tx,V.ty,V.tz);
+}
+function frame(){ if(!ok) return; dirty=false; applyCam(); R.render(scene,cam); placeHot(); }
+
+/* ---------- camera ---------- */
+function view(name,ms){ if(!ok) return Promise.resolve(); var a=Object.assign({},V), b=VIEWS[name]||VIEWS.wide;
+  var d=b.th-a.th; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI;
+  return tw(ms==null?700:ms,function(k){ V.th=a.th+d*k; ['ph','r','tx','ty','tz'].forEach(function(p){ V[p]=a[p]+(b[p]-a[p])*k; }); }); }
+function resize(){ if(!ok) return; var w=host.clientWidth, h=host.clientHeight; if(w<2||h<2) return; asp=w/h;
+  R.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); R.setSize(w,h,false); cam.aspect=asp;
+  if(inset[0]||inset[1]) cam.setViewOffset(w,h,-inset[0],inset[1],w,h); else cam.clearViewOffset();
+  cam.updateProjectionMatrix(); dirty=true; }
+function controls(){
+  var pts={}, moved=0, pinch=0;
+  cv.addEventListener('pointerdown',function(e){ pts[e.pointerId]={x:e.clientX,y:e.clientY}; moved=0; try{cv.setPointerCapture(e.pointerId);}catch(x){} cv.style.cursor='grabbing'; });
+  cv.addEventListener('pointermove',function(e){ var p=pts[e.pointerId]; if(!p) return; var ids=Object.keys(pts);
+    if(ids.length===2){ var q=pts[ids[0]==e.pointerId?ids[1]:ids[0]]; var d=Math.hypot(e.clientX-q.x,e.clientY-q.y); if(pinch) V.r=Math.max(3.2,Math.min(16,V.r*pinch/d)); pinch=d; p.x=e.clientX; p.y=e.clientY; dirty=true; return; }
+    var dx=e.clientX-p.x, dy=e.clientY-p.y; moved+=Math.abs(dx)+Math.abs(dy); p.x=e.clientX; p.y=e.clientY;
+    V.th-=dx*.006; V.ph=Math.max(.3,Math.min(1.5,V.ph-dy*.005)); dirty=true; });
+  function up(e){ var had=pts[e.pointerId]; delete pts[e.pointerId]; pinch=0; cv.style.cursor='grab';
+    if(had&&moved<7&&e.type==='pointerup'&&onPick){ var r=cv.getBoundingClientRect(), m=new T.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+      var rc=new T.Raycaster(); rc.setFromCamera(m,cam); var hit=rc.intersectObjects(picks.filter(function(p){ var v=true; p.traverseAncestors(function(a){ if(!a.visible) v=false; }); return v&&p.visible; }),false);
+      if(hit.length) onPick(hit[0].object.userData.pick); } }
+  cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',function(e){ e.preventDefault(); V.r=Math.max(3.2,Math.min(16,V.r*(1+e.deltaY*.001))); dirty=true; },{passive:false});
+}
+
+/* ---------- hotspots ---------- */
+var HP={ door:[0,1.95,.85,0,1,0], screen:[0,1.39,1.33,0,0,1], fkeys:[-.33,.87,1.29,0,0,1], nav:[0,.6,1.29,0,0,1], reader:[0,.3,1.24,0,-.2,1], power:[.42,.62,1.29,0,0,1],
+  usb:[.33,1.62,-1.27,0,0,-1], eth:[.33,1.0,-1.27,0,0,-1], pwr:[-.3,.5,-1.29,0,0,-1], vent:[-.16,1.25,-1.27,0,0,-1], seal:[.33,1.3,-1.27,0,0,-1],
+  pouch:[2.9,.12,1.75], tube:[1.55,1.5,.9], sleeve:[1.55,.55,1.0], pip:[1.0,.14,1.95], samp:[2.02,.85,.9], cards:[3.65,.1,.5], qc:[3.4,.62,-.55], fridge:[-3.1,1.5,-1.0], bin:[4.3,1.1,-1.1] };
+function hotspots(ids,cb){ onHot=cb; hot=[]; if(!hotBox) return; hotBox.innerHTML='';
+  (ids||[]).forEach(function(h,i){ var p=HP[h.id]; if(!p) return; var b=document.createElement('button'); b.type='button'; b.className='hot'; b.setAttribute('data-hot',h.id);
+    b.innerHTML='<b>'+(i+1)+'</b><span>'+(h.n||'')+'</span>'; b.setAttribute('aria-label',h.aria||h.n||('Part '+(i+1)));
+    b.addEventListener('click',function(){ if(onHot) onHot(h.id); }); hotBox.appendChild(b);
+    hot.push({el:b,p:new T.Vector3(p[0],p[1],p[2]),n:p.length>3?new T.Vector3(p[3],p[4],p[5]).normalize():null}); });
+  dirty=true; }
+function placeHot(){ if(!hot.length) return; var w=host.clientWidth,h=host.clientHeight,v=new T.Vector3(),c=new T.Vector3();
+  hot.forEach(function(hh){ v.copy(hh.p).project(cam); var vis=v.z<1&&v.x>-1.05&&v.x<1.05&&v.y>-1.05&&v.y<1.05;
+    if(vis&&hh.n){ c.copy(cam.position).sub(hh.p).normalize(); vis=c.dot(hh.n)>.12; }
+    hh.el.style.display=vis?'':'none'; if(vis){ hh.el.style.left=((v.x*.5+.5)*w)+'px'; hh.el.style.top=((-v.y*.5+.5)*h)+'px'; } }); }
+function markHot(id,cls){ hot.forEach(function(hh){ hh.el.classList.toggle(cls||'on',hh.el.getAttribute('data-hot')===id); }); }
+
+/* ---------- analyser screen texture ---------- */
+function wrap(c,t,x,y,mw,lh){ var ws=String(t).split(' '), l=''; ws.forEach(function(wd){ var t2=l?l+' '+wd:wd; if(c.measureText(t2).width>mw&&l){ c.fillText(l,x,y); y+=lh; l=wd; } else l=t2; }); if(l){ c.fillText(l,x,y); y+=lh; } return y; }
+function screen(m){ if(!ok||!m) return; var c=scr.ctx,W=512,H=384; c.textAlign='left'; c.textBaseline='middle';
+  if(m.off){ c.fillStyle='#0b1016'; c.fillRect(0,0,W,H); scr.tex.needsUpdate=true; dirty=true; return; }
+  c.fillStyle='#F3F7FB'; c.fillRect(0,0,W,H); c.fillStyle='#1F5F8B'; c.fillRect(0,0,W,50); c.fillStyle='#fff'; c.font='600 25px '+F; c.fillText(m.bar||'',16,26);
+  var y=88; c.fillStyle='#10202E';
+  if(m.menu) m.menu.forEach(function(it,i){ if(i===m.sel){ c.fillStyle='#CFE3F3'; c.fillRect(10,y-22,W-20,42); } c.fillStyle='#10202E'; c.font='500 26px '+F; c.fillText(it,24,y); y+=46; });
+  c.font='500 26px '+F; (m.lines||[]).forEach(function(l){ y=wrap(c,l,20,y,W-40,36); });
+  if(m.big){ c.font='700 40px '+F; y=wrap(c,m.big,20,y+22,W-40,46); }
+  if(m.prog!=null){ c.fillStyle='#D5DEE8'; c.fillRect(20,y,W-40,18); c.fillStyle='#1F5F8B'; c.fillRect(20,y,(W-40)*m.prog,18); }
+  var kw=(W-20)/4; (m.keys||[]).forEach(function(k,i){ if(!k) return; c.fillStyle='#DDE5EE'; c.fillRect(12+i*kw,H-60,kw-8,48); c.fillStyle='#10202E'; c.font='600 21px '+F; c.textAlign='center'; c.fillText(k,12+i*kw+(kw-8)/2,H-35); c.textAlign='left'; });
+  scr.tex.needsUpdate=true; dirty=true; }
+
+/* ---------- scene states and effects ---------- */
+function resetTube(){ if(o.sleeve.parent!==o.tube) o.tube.add(o.sleeve); o.sleeve.position.set(0,0,0); o.sleeve.quaternion.set(0,0,0,1); o.sleeve.visible=true; o.tube.scale.set(1,1,1); }
+function lid(open){ return moveTo(o.lid,[0,1.9,open?.6:.85],null,300); }
+function fdoor(open){ var a=o.fdoor.rotation.y, b=open?-1.75:0; return tw(450,function(k){ o.fdoor.rotation.y=a+(b-a)*k; }); }
+function layout(k){
+  epoch++; resetTube();
+  var all=(k==='bench'||k==='parts'||k==='faults');
+  o.tube.visible=all; place(o.tube,P.tubeRack,qUp);
+  o.samp.visible=(k!=='lot'); place(o.samp,P.sampRack,qUp); o.samp.rotation.set(0,0,0);
+  o.pip.visible=all; place(o.pip,P.pip,qPip);
+  o.pouch.visible=all; place(o.pouch,P.pouch,qFlat); o.pouch.scale.set(1,1,1);
+  o.cardPI.visible=o.cardQC.visible=o.qc.visible=(all||k==='lot'); place(o.cardPI,P.cardPI,qFlat); place(o.cardQC,P.cardQC,qFlat);
+  o.beam.visible=false; o.lid.position.set(0,1.9,.85); o.fdoor.rotation.y=0; dirty=true;
+}
+function liftTube(){ return moveTo(o.tube,[o.tube.position.x,1.05,o.tube.position.z],null,220); }
+var FX={
+  beep:function(){ return wait(100); },
+  fridgeTake:function(){ return seq([ function(){ return fdoor(true); },
+    function(){ o.pouch.visible=true; o.pouch.scale.set(1,1,1); place(o.pouch,[-3.6,1.3,-.9],qFlat); return moveTo(o.pouch,[-3.2,1.6,1.3],null,450); },
+    function(){ return Promise.all([fdoor(false),moveTo(o.pouch,P.pouch,null,800)]); } ]); },
+  pouchOpen:function(){ return seq([ function(){ return moveTo(o.pouch,[3.5,.03,2.6],null,400); },
+    function(){ o.pouch.scale.set(1,.5,1); resetTube(); o.tube.visible=true; place(o.tube,[P.tubeRack[0],1.0,P.tubeRack[2]],qUp); o.pip.visible=true; place(o.pip,P.pip,qPip); return moveTo(o.tube,P.tubeRack,null,450); } ]); },
+  beamOn:function(){ o.beam.visible=true; dirty=true; return wait(150); },
+  beamOff:function(){ o.beam.visible=false; dirty=true; return Promise.resolve(); },
+  scanTube:function(){ return seq([ liftTube, function(){ return moveTo(o.tube,P.scanA,qLie,500); },
+    function(){ o.beam.visible=true; return moveTo(o.tube,P.scanB,null,500); }, function(){ return wait(350); },
+    function(){ o.beam.visible=false; return moveTo(o.tube,[P.tubeRack[0],1.05,P.tubeRack[2]],qUp,450); }, function(){ return moveTo(o.tube,P.tubeRack,null,220); } ]); },
+  scanSample:function(){ return seq([ function(){ return moveTo(o.samp,[P.sampRack[0],.9,P.sampRack[2]],null,220); },
+    function(){ o.beam.visible=true; return moveTo(o.samp,[-.38,.08,1.95],qLie,500); }, function(){ return wait(350); },
+    function(){ o.beam.visible=false; return moveTo(o.samp,[P.sampRack[0],.9,P.sampRack[2]],qUp,450); }, function(){ return moveTo(o.samp,P.sampRack,null,220); } ]); },
+  shake:function(){ return tw(700,function(k){ o.samp.rotation.z=Math.sin(k*Math.PI*10)*.3*(1-k); }).then(function(){ o.samp.rotation.set(0,0,0); dirty=true; }); },
+  pipBin:function(){ return seq([ function(){ return moveTo(o.pip,P.bin,null,600); }, function(){ o.pip.visible=false; dirty=true; } ]); },
+  rescan:function(){ return seq([ liftTube, function(){ return moveTo(o.tube,P.scanA,qLie,450); },
+    function(){ o.beam.visible=true; return moveTo(o.tube,P.scanB,null,450); }, function(){ return wait(300); },
+    function(){ o.beam.visible=false; return lid(true); } ]); },
+  sleeveOff:function(){ return seq([ function(){ return tw(420,function(k){ o.sleeve.position.y=-1.3*k; }); },
+    function(){ scene.attach(o.sleeve); return moveTo(o.sleeve,[-2.1,.09,2.6],null,320); } ]); },
+  insert:function(){ return seq([ function(){ return moveTo(o.tube,P.above,qUp,550); }, function(){ return moveTo(o.tube,P.inside,null,550); },
+    function(){ o.tube.visible=false; return lid(false); } ]); },
+  doorShut:function(){ return seq([ function(){ return lid(false); }, function(){ resetTube(); o.tube.visible=true; return moveTo(o.tube,P.tubeRack,qUp,400); } ]); },
+  eject:function(){ return seq([ function(){ return lid(true); },
+    function(){ o.sleeve.visible=false; o.tube.visible=true; place(o.tube,P.inside,qUp); return moveTo(o.tube,P.above,null,550); },
+    function(){ return moveTo(o.tube,P.bin,null,650); }, function(){ o.tube.visible=false; return lid(false); } ]); },
+  cardPI:function(){ return cardScan(o.cardPI,P.cardPI); },
+  cardQC:function(){ return cardScan(o.cardQC,P.cardQC); },
+  lotTube:function(){ resetTube(); o.tube.visible=true; place(o.tube,[P.tubeRack[0],1.0,P.tubeRack[2]],qUp); return moveTo(o.tube,P.tubeRack,null,400); },
+  ctlRun:function(){ return seq([ FX.rescan, FX.sleeveOff, FX.insert ]); }
+};
+function cardScan(c,home){ return seq([ function(){ o.beam.visible=true; return moveTo(c,[0,.02,2.0],qUp,500); }, function(){ return wait(350); },
+  function(){ o.beam.visible=false; return moveTo(c,home,qFlat,450); } ]); }
+function fx(n){ if(!ok||!FX[n]) return Promise.resolve(); try{ return FX[n](); }catch(e){ return Promise.resolve(); } }
+
+/* ---------- init ---------- */
+function init(canvas,hostEl,hotEl){
+  T=window.THREE; cv=canvas; host=hostEl; hotBox=hotEl;
+  if(!T) return false;
+  try{
+    R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});
+    R.setClearColor(0x000000,0); R.outputEncoding=T.sRGBEncoding; R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.0;
+    R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap;
+    scene=new T.Scene(); cam=new T.PerspectiveCamera(32,1.6,.1,80);
+    scene.add(new T.HemisphereLight(0xdfe9ff,0x26324a,.42));
+    var sun=new T.DirectionalLight(0xffffff,1.0); sun.position.set(5,9,6); sun.castShadow=true;
+    var coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches; sun.shadow.mapSize.set(coarse?1024:2048,coarse?1024:2048);
+    var s=sun.shadow.camera; s.left=-8; s.right=8; s.top=8; s.bottom=-8; s.near=1; s.far=30; sun.shadow.bias=-.0006; sun.shadow.normalBias=.02; scene.add(sun);
+    var rim=new T.DirectionalLight(0x8fb2ff,.42); rim.position.set(-6,4,-6); scene.add(rim);
+    try{ var pg=new T.PMREMGenerator(R), es=new T.Scene(); es.background=new T.Color(0x18243a);
+      var a=new T.Mesh(new T.PlaneGeometry(12,7),new T.MeshBasicMaterial({color:0xffffff})); a.position.set(0,7,2); a.rotation.x=Math.PI/2; es.add(a);
+      var b=new T.Mesh(new T.PlaneGeometry(7,5),new T.MeshBasicMaterial({color:0x9fc0ff})); b.position.set(-8,3,0); b.rotation.y=Math.PI/2; es.add(b);
+      var c=new T.Mesh(new T.PlaneGeometry(7,5),new T.MeshBasicMaterial({color:0xffe9c9})); c.position.set(8,3,2); c.rotation.y=-Math.PI/2; es.add(c);
+      scene.environment=pg.fromScene(es,.04).texture; pg.dispose(); }catch(e){}
+    build(); ok=true; layout('bench'); screen({off:1}); controls();
+    if(window.ResizeObserver) new ResizeObserver(resize).observe(host); else window.addEventListener('resize',resize);
+    resize(); start();
+  }catch(e){ ok=false; if(window.console) console.warn('3D view unavailable',e); }
+  return ok;
+}
+function start(){ if(!ok||live) return; live=true; dirty=true; raf=requestAnimationFrame(tick); }
+function stop(){ live=false; cancelAnimationFrame(raf); }
+return { init:init, ok:function(){ return ok; }, view:view, fx:fx, layout:function(k){ if(ok) layout(k); }, screen:screen, hotspots:hotspots, markHot:markHot,
+  onPick:function(cb){ onPick=cb; }, fast:function(b){ fast=!!b; }, frame:frame, start:start, stop:stop, resize:resize,
+  inset:function(x,y){ inset=[x||0,y||0]; resize(); }, fridgeTemp:function(t){ if(!ok) return; var x=o.ftex.image.getContext('2d'); x.fillStyle='#0b1a12'; x.fillRect(0,0,160,60); x.fillStyle='#6dffa8'; x.font='700 34px '+F; x.fillText(t,22,42); o.ftex.needsUpdate=true; dirty=true; } };
+})();
+
+(function(){
+'use strict';
+/* Core: state, sound, analyser screen (HUD), step runner. Concatenated inside one closure by build.js. */
+const $=(s,e)=>(e||document).querySelector(s), $$=(s,e)=>Array.from((e||document).querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FAST=!!window.__FAST;
+const KEY='strepbench.v1';
+let S={mode:'guided',sound:true,voice:false,done:{},site:{},runs:0};
+try{ const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s&&typeof s==='object') S=Object.assign(S,s); }catch(e){}
+const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} };
+const coach=$('#coach'), stage=$('#stage'), focusEl=$('#focus'), hudEl=$('#hud'), pageEl=$('#page'), workEl=$('#work');
+let active=null;
+const SHORT={pi:'Package insert',ms:'Method sheet',qri:'Quick reference',lot:'Lot validation guide',ug:'User Guide',qsg:'Quick Start Guide',faq:'Maker FAQ',portal:'Maker portal',
+  copan:'Swab kit insert',rhd:'RHDAustralia',npaac:'NPAAC 2021',gp:'Advisory GP21/01',std:'Draft PoCT standard',gde:'Draft PoCT guide',mja:'Barth 2022',kim:'Pickering 2020',csiro:'ANZCTR trial',wang:'Wang 2017',mayo:'Donato 2019',rao:'Rao 2019'};
+const srcChip=k=>k&&SRC[k]?'<a class="src" href="#sources" title="'+esc(SRC[k].t)+'">'+esc(SHORT[k]||k)+'</a>':'';
+function shuffle(a,keep){ a=a.slice(); if(keep) return a; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>{ t.hidden=true; },2800); }
+const mmss=s=>{ s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+
+/* ---------- sound and voice ---------- */
+let AC=null, hum=null;
+function ac(){ if(!S.sound) return null; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume().catch(()=>{}); }catch(e){ AC=null; } return AC; }
+function tone(f,d,type,vol,when){ const a=ac(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(), t=a.currentTime+(when||0); o.type=type||'sine'; o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol||.07,t+.012); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+d+.03); }catch(e){} }
+const sfx={ scan:()=>tone(1760,.09,'square',.04), ok:()=>{ tone(660,.09,'sine',.06); tone(990,.14,'sine',.06,.08); }, bad:()=>tone(150,.22,'sawtooth',.05),
+  click:()=>tone(420,.04,'triangle',.05), done:()=>[523,659,784].forEach((f,i)=>tone(f,.18,'sine',.06,i*.12)) };
+function humOn(){ const a=ac(); if(!a||hum) return; try{ const o=a.createOscillator(), g=a.createGain(); o.type='sine'; o.frequency.value=92; g.gain.value=.012; o.connect(g); g.connect(a.destination); o.start(); hum={o,g}; }catch(e){} }
+function humOff(){ if(hum){ try{ hum.o.stop(); }catch(e){} hum=null; } }
+function say(t){ if(!S.voice||!t||!('speechSynthesis' in window)) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='en-AU'; speechSynthesis.speak(u); }catch(e){} }
+function hush(){ try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){} }
+function buzz(){ try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){} }
+
+/* ---------- analyser screen (simplified) ---------- */
+const MAIN=['Run Assay','Results','Assay Menu','User','Settings'];
+const HUDS={
+  idle:c=>({bar:'Main',menu:MAIN,sel:c.sel||0,keys:['Select','','','']}),
+  logon:()=>({bar:'Log on',lines:['Scan your badge or enter your user ID'],keys:['Scan','Enter','','Shut down']}),
+  main:c=>({bar:'Main',menu:MAIN,sel:c.sel||0,keys:['Select','','','']}),
+  scanTube:()=>({bar:'Run Assay',lines:['Scan tube ID'],keys:['Scan','','','Back']}),
+  scanSample:()=>({bar:'Run Assay',lines:['Tube: Strep A, lot 51124A','Scan sample ID'],keys:['Scan','Enter','','Back']}),
+  addSample:c=>({bar:'Run Assay',lines:['Sample: '+c.sample,'Add sample and rescan tube ID'],keys:['Scan','','','Back']}),
+  insert:c=>({bar:'Run Assay',lines:['Remove sleeve and insert tube',c.left!=null?'Door closes in '+c.left+' s':''],keys:['','','','']}),
+  running:c=>({bar:'Run 00012   '+c.sample,lines:['Running','Time remaining '+c.clock],prog:c.prog,keys:['Run log','','','Abort']}),
+  remove:()=>({bar:'Run Assay',lines:['Remove tube slowly and carefully'],keys:['','','','']}),
+  doneRun:c=>({bar:'Run 00012   '+c.sample,lines:['Run complete'],keys:['Report','Run log','','Main']}),
+  report:c=>({bar:'Result report',lines:['Sample '+c.sample,'Strep A, lot 51124A'],big:READ[c.result].big,keys:['Print','','Back','Main']}),
+  assayMenu:c=>({bar:'Assay Menu',menu:['Strep A  lot 41028H','[New Lot]'],sel:c.sel||0,keys:['Select','','','Back']}),
+  assayMenu2:()=>({bar:'Assay Menu',menu:['Strep A  lot 41028H','Strep A  lot 51124A','[New Lot]'],sel:1,keys:['Select','','','Back']}),
+  lotPI:()=>({bar:'New Lot',lines:['Scan package insert barcode'],keys:['Scan','','','Back']}),
+  lotNeg:()=>({bar:'New Lot',lines:['Lot 51124A','Scan negative control barcode'],keys:['Scan','','','Back']}),
+  lotNegAdd:()=>({bar:'New Lot',lines:['Add negative control and scan tube ID'],keys:['Scan','','','Back']}),
+  negOk:()=>({bar:'New Lot',lines:['Negative control result accepted'],keys:['Confirm','','','']}),
+  lotPos:()=>({bar:'New Lot',lines:['Scan positive control barcode'],keys:['Scan','','','Back']}),
+  lotPosAdd:()=>({bar:'New Lot',lines:['Add positive control and scan tube ID'],keys:['Scan','','','Back']}),
+  posOk:()=>({bar:'New Lot',lines:['Positive control result accepted'],keys:['Confirm','','','']})
+};
+let hudModel=null, hudName='idle', hudCtx={sel:0};
+function setHud(name,ctx){ hudName=HUDS[name]?name:'idle'; if(ctx) hudCtx=ctx; hudModel=HUDS[hudName](hudCtx); drawHud(); Bench.screen(hudModel); }
+function drawHud(){ const m=hudModel; if(!m) return; let b='';
+  if(m.menu) b+='<ul class="scr-menu">'+m.menu.map((it,i)=>'<li><button type="button" data-menu="'+esc(it)+'"'+(i===m.sel?' class="sel"':'')+'>'+esc(it)+'</button></li>').join('')+'</ul>';
+  (m.lines||[]).forEach(l=>{ if(l) b+='<p>'+esc(l)+'</p>'; });
+  if(m.big) b+='<p class="scr-big">'+esc(m.big)+'</p>';
+  if(m.prog!=null) b+='<div class="scr-prog"><i style="width:'+Math.round(m.prog*100)+'%"></i></div>';
+  $('#scr').innerHTML='<div class="scr-bar">'+esc(m.bar||'')+'</div><div class="scr-body">'+b+'</div>';
+  $('#keys').innerHTML=(m.keys||['','','','']).map(k=>k?'<button type="button" data-key="'+esc(k)+'">'+esc(k)+'</button>':'<button type="button" disabled aria-hidden="true"></button>').join('');
+  markNext(); }
+function markNext(){ $$('.is-next',hudEl).forEach(e=>e.classList.remove('is-next')); const r=active; if(!r||!r.cur) return; if(!(r.mode==='guided'||r.hint)) return;
+  const st=r.cur; if(st.key){ const b=$('[data-key="'+st.key[0]+'"]',hudEl); if(b) b.classList.add('is-next'); }
+  if(st.menu){ const b=$$('[data-menu]',hudEl).find(x=>x.getAttribute('data-menu')===st.menu); if(b) b.classList.add('is-next'); } }
+hudEl.addEventListener('click',e=>{ const k=e.target.closest('[data-key]'), m=e.target.closest('[data-menu]'), n=e.target.closest('[data-nav]');
+  if(k){ sfx.click(); if(active) active.key(k.getAttribute('data-key')); else toast('Start a module to use the analyser.'); }
+  else if(m){ sfx.click(); if(active) active.menuPick(m.getAttribute('data-menu')); else toast('Start a module to use the analyser.'); }
+  else if(n&&hudModel&&hudModel.menu){ sfx.click(); const L=hudModel.menu.length; hudCtx.sel=((hudCtx.sel||0)+(n.getAttribute('data-nav')==='up'?L-1:1))%L; setHud(hudName,hudCtx); } });
+
+/* ---------- focus overlay ---------- */
+const NARROW=()=>!!(window.matchMedia&&matchMedia('(max-width:860px)').matches);
+function homeHud(){ if(hudEl.parentNode!==stage) stage.insertBefore(hudEl,focusEl); hudEl.classList.remove('inline'); }
+function inlineHud(){ const slot=$('.usehud',coach); if(slot&&NARROW()){ slot.after(hudEl); hudEl.classList.add('inline'); } }
+function topUp(){ if(!NARROW()) return; try{ const y=workEl.getBoundingClientRect().top; if(y<0) window.scrollBy(0,y); }catch(e){} }
+function openFocus(){ focusEl.hidden=false; focusEl.innerHTML=''; stage.classList.add('tasking'); return focusEl; }
+function closeFocus(){ focusEl.hidden=true; focusEl.innerHTML=''; stage.classList.remove('tasking'); }
+function tubebar(i,n){ let h='<div class="tubebar" role="img" aria-label="Step '+Math.min(i+1,n)+' of '+n+'">'; for(let k=0;k<n;k++) h+='<i class="'+(k<i?'done':k===i?'now':'')+'"></i>'; return h+'</div>'; }
+
+/* ---------- step runner ---------- */
+const SCANFX={scanTube:1,scanSample:1,rescan:1,cardPI:1,cardQC:1,ctlRun:1};
+const NEXTMOD={parts:['swab','Collect the throat swab'],swab:['test','Run a patient test'],test:['lot','Add a new tube lot'],lot:['faults','Find the fault'],faults:['check','Competency check']};
+class Runner{
+  constructor(def,opt){ opt=opt||{}; this.def=def; this.mode=opt.mode||S.mode; this.onEnd=opt.onEnd||null;
+    this.ctx=Object.assign({sel:0,sample:'000193',result:'pos',clock:'15:00',prog:0,left:null,deadline:null},opt.ctx||{});
+    this.i=-1; this.res={}; this.errs=[]; this.done=[]; this.busy=false; this.hint=false; this.tried=false; this.note=null; this.timers=[]; this.ran=0; this.t0=Date.now(); }
+  start(){ Bench.layout(this.def.id); this.go(0); }
+  resolve(st){ if(st.dyn==='read'){ const r=READ[this.ctx.result]; return Object.assign({},st,{ask:r.ask,tip:r.tip,choices:r.choices}); } return st; }
+  clearTimers(){ this.timers.forEach(t=>clearInterval(t)); this.timers=[]; humOff(); }
+  go(i){ this.clearTimers(); this.i=i; this.tried=false; this.hint=false; this.busy=false; const st=this.cur=this.resolve(this.def.steps[i]);
+    if(st.view) Bench.view(st.view);
+    this.ctx.sel=0; if(st.hud) setHud(st.hud,this.ctx);
+    this.order=st.choices?shuffle(st.choices.map((c,k)=>k),this.mode==='guided'):null;
+    this.render();
+    if(st.task) this.startTask(st); else closeFocus();
+    if(st.run) this.startClock(st,st.run,true);
+    if(st.wait) this.startClock(st,st.wait,false);
+    if(st.timed&&this.ctx.deadline) this.startTimed();
+    topUp(); say(st.ask||st.title); }
+  scorable(st){ return !!(st.choices||st.key||st.menu||st.task||st.dyn); }
+  render(){ const st=this.cur, n=this.def.steps.length, tip=(this.mode==='guided'||this.hint); homeHud();
+    let h='<div class="chead"><p class="mod">'+esc(this.def.name)+(this.mode==='check'?' (unaided)':'')+'</p>'+tubebar(this.i,n)+'<p class="count">Step '+(this.i+1)+' of '+n+'</p></div>';
+    if(this.note) h+='<p class="alert">'+esc(this.note)+'</p>';
+    if(this.done.length){ const l=this.done[this.done.length-1]; h+='<div class="last"><b>Done: '+esc(l.title)+'</b>'+(l.tip?'<span>'+esc(l.tip)+' '+srcChip(l.src)+'</span>':'')+'</div>'; }
+    h+='<section class="step"><h2>'+esc(st.title)+'</h2>';
+    if(st.ask) h+='<p class="ask">'+esc(st.ask)+'</p>';
+    if(tip&&st.tip&&!st.run&&!st.wait) h+='<p class="tip">'+esc(st.tip)+' '+srcChip(st.src)+'</p>';
+    if(st.choices) h+='<div class="choices">'+this.order.map(k=>'<button type="button" class="choice'+(tip&&st.choices[k].ok?' is-next':'')+'" data-k="'+k+'">'+esc(st.choices[k].t)+'</button>').join('')+'</div>';
+    else if(st.key||st.menu) h+='<p class="usehud">Use the analyser screen'+(NARROW()?' below':Bench.ok()?', bottom left of the bench view':'')+'.</p>';
+    else if(st.task) h+=(TASK_WHERE[st.task]==='coach'?'<div id="taskslot"></div>':'<p class="usehud">Work on the picture in the bench view.</p>');
+    else if(st.run||st.wait) h+='<div id="clockslot"></div>';
+    if(st.timed) h+='<div class="tbar" id="tbar"><i></i></div>';
+    h+='<div class="fb" id="fb" aria-live="polite"></div>';
+    if(this.mode==='practice'&&!this.hint&&(st.choices||st.key||st.menu)) h+='<button type="button" class="link" id="hintbtn">Show me</button>';
+    coach.innerHTML=h+'</section>'; coach.scrollTop=0; if(st.key||st.menu) inlineHud(); markNext(); }
+  showHint(){ this.hint=true; this.render(); if(this.cur.timed&&this.ctx.deadline) this.tickTimed(); }
+  choose(k){ if(this.busy||!this.cur.choices) return; const c=this.cur.choices[k], b=$('.choice[data-k="'+k+'"]',coach); if(!c) return;
+    if(c.ok){ if(b) b.classList.add('right'); this.right(); } else { if(b){ b.classList.add('wrong'); b.disabled=true; } this.wrong(c.why,c.crit,c.t); } }
+  pick(obj){ const st=this.cur; if(this.busy||!st||!st.choices) return; const k=st.choices.findIndex(c=>c.obj===obj); if(k>=0) this.choose(k); }
+  key(label){ if(this.busy) return; const st=this.cur;
+    if(st.menu){ if(label==='Select') this.menuPick(hudModel.menu[this.ctx.sel||0]); else this.wrong('Choose from the list on the screen, then press Select.',false,'Pressed '+label); return; }
+    if(!st.key){ toast('Nothing to press on the analyser for this step. Use the panel.'); return; }
+    if(st.key.indexOf(label)>=0) this.right(); else this.wrong((st.keyWhy&&st.keyWhy[label])||'That button does not move this step on. Read the prompt on the analyser screen.',false,'Pressed '+label); }
+  menuPick(item){ if(this.busy) return; const st=this.cur; if(!st.menu){ toast('The menu is not needed for this step. Use the panel.'); return; }
+    if(item===st.menu) this.right(); else this.wrong((st.menuWhy&&st.menuWhy[item])||'Not that one. Read the question again.',false,'Chose '+item); }
+  wrong(why,crit,what){ sfx.bad(); buzz(); if(!this.tried) this.errs.push({step:this.cur.title,what:what,crit:!!crit,why:why}); this.tried=true;
+    const fb=$('#fb',coach); if(fb) fb.innerHTML='<p class="no"><b>'+(crit?'Stop. ':'Not that. ')+'</b>'+esc(why||'')+'</p>'; say(why); }
+  right(){ if(this.busy) return; this.busy=true; const st=this.cur; sfx.ok();
+    if(this.scorable(st)&&!(st.id in this.res)) this.res[st.id]=!(this.tried||this.hint);
+    this.done.push({title:st.title,tip:st.tip,src:st.src}); this.note=null;
+    $$('.choice',coach).forEach(b=>{ b.disabled=true; });
+    if(st.fx&&SCANFX[st.fx]) setTimeout(()=>sfx.scan(),FAST?0:900);
+    Promise.resolve(st.fx?Bench.fx(st.fx):null).then(()=>{ if(active!==this) return; if(st.then&&this[st.then]) this[st.then](); this.next(); }); }
+  next(){ if(this.i+1>=this.def.steps.length) this.end(); else this.go(this.i+1); }
+  startInsert(){ this.ctx.deadline=Date.now()+(FAST?6e5:20000); this.ctx.left=20; }
+  stopInsert(){ this.ctx.deadline=null; this.ctx.left=null; }
+  startTimed(){ this.tickTimed(); this.timers.push(setInterval(()=>this.tickTimed(),200)); }
+  tickTimed(){ if(!this.ctx.deadline) return; const left=(this.ctx.deadline-Date.now())/1000, bar=$('#tbar i',coach); if(bar) bar.style.width=Math.max(0,Math.min(100,left/20*100))+'%';
+    const s=Math.max(0,Math.ceil(left)); if(s!==this.ctx.left){ this.ctx.left=s; if(this.cur.hud==='insert') setHud('insert',this.ctx); }
+    if(left<=0&&!this.busy) this.timeout(); }
+  timeout(){ this.clearTimers(); this.stopInsert(); this.busy=true; sfx.bad(); buzz();
+    this.errs.push({step:'Insert the tube',what:'The door closed before the tube was in',crit:false,why:'Sleeve off and tube in before the insert time runs out.'});
+    ['t-sleeve','t-insert'].forEach(id=>{ if(!(id in this.res)) this.res[id]=false; });
+    Bench.fx('doorShut').then(()=>{ if(active!==this) return; this.note='The door closed before the tube was in. Put the sleeve back on, check the lot and serial numbers match, and scan the tube again.';
+      this.go(this.def.steps.findIndex(s=>s.id==='t-rescan')); }); }
+  startClock(st,simSecs,isRun){ const slot=$('#clockslot',coach), real=FAST?200:(isRun?(this.ran++?9000:22000):7000), t0=performance.now(); let over=false, cur=-1;
+    let h='<p class="bigclock" id="bc">'+mmss(simSecs)+'</p><p class="clocknote">'+(isRun?'Time on the analyser. The run takes about 15 minutes, shown here speeded up.':esc(st.label||'Waiting')+'. Five minutes, shown speeded up.')+'</p>';
+    if(isRun){ h+='<ol class="inside">'+INSIDE.map((s,i)=>'<li data-i="'+i+'"><b>'+esc(s.t)+'</b><span>'+esc(s.d)+'</span></li>').join('')+'</ol><p class="clocknote">Order of events from the User Guide. The timing shown is illustrative. '+srcChip('ug')+'</p>'; humOn(); }
+    h+='<button type="button" class="btn ghost" id="skipbtn">Skip to the end</button>'; slot.innerHTML=h;
+    const fin=()=>{ if(over) return; over=true; this.clearTimers(); if(isRun){ this.ctx.clock='0:00'; this.ctx.prog=1; sfx.done(); }
+      this.done.push({title:st.title,tip:isRun?'The analyser did everything inside the sealed tube. Nothing was opened, added or interpreted by hand.':'Five minutes standing time, then mix.',src:isRun?'ug':'lot'}); this.next(); };
+    $('#skipbtn',slot).addEventListener('click',fin);
+    const tick=()=>{ const k=Math.min(1,(performance.now()-t0)/real); const bc=$('#bc',slot); if(bc) bc.textContent=mmss(simSecs*(1-k));
+      if(isRun){ this.ctx.clock=mmss(simSecs*(1-k)); this.ctx.prog=k; setHud('running',this.ctx); let a=0; INSIDE.forEach((s,i)=>{ if(k>=s.a) a=i; });
+        if(a!==cur){ cur=a; $$('.inside li',slot).forEach((li,i)=>{ li.className=i<a?'past':i===a?'now':''; }); } }
+      if(k>=1) fin(); };
+    tick(); this.timers.push(setInterval(tick,200)); }
+  startTask(st){ const where=TASK_WHERE[st.task], host=where==='coach'?$('#taskslot',coach):openFocus();
+    TASKS[st.task](host,{guided:this.mode==='guided'},mist=>{ if(active!==this) return; (mist||[]).forEach(m=>this.errs.push({step:st.title,what:m.what,crit:!!m.crit,why:m.why}));
+      if(mist&&mist.length) this.tried=true; closeFocus(); this.right(); }); }
+  score(){ const ids=this.def.steps.filter(s=>this.scorable(s)).map(s=>s.id), first=ids.filter(id=>this.res[id]).length;
+    return {id:this.def.id,first:first,total:ids.length,pct:Math.round(first/ids.length*100),crit:this.errs.filter(e=>e.crit).length,errs:this.errs,secs:Math.round((Date.now()-this.t0)/1000)}; }
+  end(){ this.clearTimers(); closeFocus(); homeHud(); const r=this.score(); setHud('idle',{sel:0}); Bench.view('wide'); sfx.done();
+    if(this.mode!=='check'){ const p=S.done[r.id]; if(!p||r.pct>=p.pct) S.done[r.id]={pct:r.pct,crit:r.crit,at:Date.now()}; if(r.id==='test') S.runs=(S.runs||0)+1; save(); }
+    active=null; if(this.onEnd){ this.onEnd(r); return; }
+    const nx=NEXTMOD[r.id];
+    coach.innerHTML='<div class="chead"><p class="mod">'+esc(this.def.name)+'</p>'+tubebar(r.total+99,this.def.steps.length)+'</div><section class="step"><h2>Finished</h2>'+
+      '<p class="score"><b>'+r.first+'</b> of '+r.total+' steps right first time</p>'+errList(r.errs)+
+      '<div class="row"><button type="button" class="btn" data-again="'+r.id+'">Run it again</button>'+(nx?'<a class="btn ghost" href="#'+nx[0]+'">Next: '+esc(nx[1])+'</a>':'')+'</div>'+
+      (r.id==='test'?'<p class="fine">Run it again for a different result on the report.</p>':'')+'</section>'; topUp(); }
+}
+function errList(errs){ if(!errs.length) return '<p class="yes">No mistakes.</p>';
+  return '<h3>Worth another look</h3><ul class="errs">'+errs.map(e=>'<li'+(e.crit?' class="crit"':'')+'><b>'+esc(e.step)+(e.crit?' (safety critical)':'')+'</b><span>'+esc(e.what)+'</span>'+(e.why?'<em>'+esc(e.why)+'</em>':'')+'</li>').join('')+'</ul>'; }
+coach.addEventListener('click',e=>{ const c=e.target.closest('.choice'), again=e.target.closest('[data-again]');
+  if(c&&active&&c.hasAttribute('data-k')){ active.choose(+c.getAttribute('data-k')); }
+  else if(e.target.id==='hintbtn'&&active) active.showHint();
+  else if(again){ startRun(again.getAttribute('data-again')); } });
+
+/* Hands-on tasks and evidence cards. */
+const TASK_WHERE={swab:'focus',swirl:'focus',shake:'focus',pipette:'focus',mix:'coach'};
+const TASKS={};
+function taskMsg(host,html,cls){ const f=$('.tfb',host); if(f) f.innerHTML=html?'<p class="'+(cls||'no')+'">'+html+'</p>':''; }
+
+const MOUTH='<svg class="pic" id="mouth" viewBox="0 0 520 380" role="img" aria-label="Open mouth from the front: a tonsil on each side, the back of the throat in the middle, the tongue below">'+
+ '<ellipse cx="260" cy="190" rx="216" ry="166" fill="#C8747A"/>'+
+ '<ellipse cx="260" cy="190" rx="190" ry="142" fill="#6B2530" data-zone="cheek"/>'+
+ '<path d="M92 156Q260 30 428 156L410 178Q260 76 110 178Z" fill="#F6F3EA" data-zone="teeth"/>'+
+ '<path d="M96 232Q260 366 424 232L406 212Q260 322 114 212Z" fill="#F6F3EA" data-zone="teeth"/>'+
+ '<ellipse cx="260" cy="176" rx="80" ry="62" fill="#8E3540" data-zone="back"/>'+
+ '<path d="M250 96q10-8 20 0q5 32-10 50q-15-18-10-50z" fill="#D58088"/>'+
+ '<ellipse cx="166" cy="184" rx="31" ry="46" fill="#E59CA4" data-zone="tl"/><circle cx="158" cy="172" r="5" fill="#FFF6E0" pointer-events="none"/><circle cx="172" cy="196" r="4" fill="#FFF6E0" pointer-events="none"/>'+
+ '<ellipse cx="354" cy="184" rx="31" ry="46" fill="#E59CA4" data-zone="tr"/><circle cx="360" cy="170" r="4" fill="#FFF6E0" pointer-events="none"/>'+
+ '<ellipse cx="260" cy="272" rx="120" ry="50" fill="#DF7F8A" data-zone="tongue"/>'+
+ '<g id="swabg" pointer-events="none" transform="translate(452,318)"><line x1="0" y1="0" x2="150" y2="130" stroke="#7E8798" stroke-width="8" stroke-linecap="round"/><line x1="0" y1="0" x2="150" y2="130" stroke="#F4F6FA" stroke-width="5" stroke-linecap="round"/><line x1="62" y1="54" x2="68" y2="59" stroke="#E8457C" stroke-width="8"/><ellipse rx="9" ry="16" fill="#FFF8E7" stroke="#B9AE8E" stroke-width="1.5" transform="rotate(-49)"/></g></svg>';
+
+TASKS.swab=(host,opt,done)=>{
+  const need={tl:0,back:0,tr:0}, names={tl:'Tonsil on the left',back:'Back of the throat',tr:'Tonsil on the right'}, warned={}, mist=[]; let early=false;
+  const bad={tongue:['The swab touched the tongue','The tongue adds saliva and other bacteria. Keep to the tonsils and the back of the throat.'],
+    teeth:['The swab touched the teeth or gums','Teeth and gums add other bacteria. Keep to the tonsils and the back of the throat.'],
+    cheek:['The swab touched the inside of the mouth','The cheeks and mouth lining add saliva and other bacteria. Go straight to the tonsils and the back of the throat.']};
+  host.innerHTML='<div class="task swabtask"><h3>Take the throat swab</h3>'+MOUTH+
+    '<div class="zones">'+Object.keys(need).map(z=>'<button type="button" class="zone" data-z="'+z+'"><span>'+names[z]+'</span><span class="meter"><i></i></span></button>').join('')+'</div>'+
+    '<div class="row"><button type="button" class="btn big" id="swout">Take the swab out</button></div><p class="tnote">Press and rub on the picture, or tap the three buttons. Stay off the tongue, teeth and cheeks.</p><div class="tfb" aria-live="polite"></div></div>';
+  const svg=$('#mouth',host), sw=$('#swabg',host); let down=false, lx=0, ly=0;
+  const all=()=>Object.keys(need).every(z=>need[z]>=100);
+  const upd=()=>{ $$('.zone',host).forEach(b=>{ const z=b.getAttribute('data-z'); $('i',b).style.width=need[z]+'%'; b.classList.toggle('full',need[z]>=100); b.classList.toggle('is-next',!!opt.guided&&need[z]<100); });
+    $('#swout',host).classList.toggle('is-next',!!opt.guided&&all()); };
+  const touch=(e,d)=>{ const el=document.elementFromPoint(e.clientX,e.clientY), zEl=el&&el.closest&&el.closest('[data-zone]'); if(!zEl||!svg.contains(zEl)) return; const z=zEl.getAttribute('data-zone');
+    if(z in need){ need[z]=Math.min(100,need[z]+d); upd(); }
+    else if(bad[z]&&!warned[z]){ warned[z]=1; mist.push({what:bad[z][0],why:bad[z][1]}); taskMsg(host,bad[z][1]); sfx.bad(); buzz(); } };
+  const move=e=>{ const r=svg.getBoundingClientRect(); sw.setAttribute('transform','translate('+((e.clientX-r.left)/r.width*520).toFixed(1)+','+((e.clientY-r.top)/r.height*380).toFixed(1)+')'); };
+  svg.addEventListener('pointerdown',e=>{ down=true; lx=e.clientX; ly=e.clientY; try{ svg.setPointerCapture(e.pointerId); }catch(x){} move(e); touch(e,34); });
+  svg.addEventListener('pointermove',e=>{ move(e); if(!down) return; const d=Math.hypot(e.clientX-lx,e.clientY-ly); lx=e.clientX; ly=e.clientY; if(d>0) touch(e,d*.9); });
+  ['pointerup','pointercancel'].forEach(ev=>svg.addEventListener(ev,()=>{ down=false; }));
+  $$('.zone',host).forEach(b=>b.addEventListener('click',()=>{ const z=b.getAttribute('data-z'); need[z]=Math.min(100,need[z]+50); sfx.click(); upd(); }));
+  $('#swout',host).addEventListener('click',()=>{ if(all()){ taskMsg(host,'Both tonsils and the back of the throat. Good sample.','yes'); setTimeout(()=>done(mist),FAST?0:500); }
+    else { const miss=Object.keys(need).filter(z=>need[z]<100).map(z=>names[z].toLowerCase()); if(!early){ early=true; mist.push({what:'Tried to finish before every area was swabbed',why:'Rub both tonsils and the back of the throat.'}); }
+      taskMsg(host,'Not yet. Still to rub: '+miss.join(', ')+'.'); sfx.bad(); } });
+  upd();
+};
+
+function countTask(host,o,done){ let n=0; const mist=[];
+  host.innerHTML='<div class="task">'+(o.h?'<h3>'+o.h+'</h3>':'')+(o.pic||'')+'<p class="tstat">'+o.unit+': <b id="cn">0</b></p><div class="row"><button type="button" class="btn big" id="cgo">'+o.go+'</button><button type="button" class="btn ghost" id="cdone">'+o.stop+'</button></div><div class="tfb" aria-live="polite"></div></div>';
+  const go=$('#cgo',host), stop=$('#cdone',host), mark=()=>{ if(!o.guided) return; go.classList.toggle('is-next',n<o.need); stop.classList.toggle('is-next',n>=o.need); };
+  go.addEventListener('click',()=>{ n++; $('#cn',host).textContent=n; sfx.click(); taskMsg(host,''); if(o.onStep) o.onStep(n,host); mark(); });
+  stop.addEventListener('click',()=>{ if(n>=o.need){ done(mist); } else { if(!mist.length) mist.push({what:'Stopped at '+n+' of '+o.need,why:o.why}); sfx.bad(); taskMsg(host,o.why); } });
+  mark(); }
+TASKS.swirl=(host,opt,done)=>countTask(host,{guided:opt.guided,need:3,h:'Swirl the swab in the Amies liquid',unit:'Swirls against the wall',go:'Swirl against the wall',stop:'That is enough',
+  why:'Swirl the swab against the inside wall 3 times so the sample washes off into the liquid.',
+  pic:'<svg class="pic small" viewBox="0 0 160 220" aria-hidden="true"><path d="M52 40h56v130a28 28 0 0 1-56 0z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M54 140h52v30a26 26 0 0 1-52 0z" fill="#BFE0EE"/><g id="swl" class="mv"><line x1="80" y1="6" x2="80" y2="180" stroke="#9AA3AD" stroke-width="4"/><line x1="80" y1="52" x2="80" y2="58" stroke="#E8457C" stroke-width="7"/><ellipse cx="80" cy="176" rx="7" ry="14" fill="#EADDB5"/></g></svg>',
+  onStep:(n,h)=>{ const g=$('#swl',h); if(g) g.style.transform='translateX('+(n%2?14:-14)+'px)'; }},done);
+TASKS.mix=(host,opt,done)=>countTask(host,{guided:opt.guided,need:10,unit:'Up and down',go:'Pipette up and down',stop:'It is mixed',
+  why:'Ten times, slowly, with no bubbles. Fewer and the control may not be evenly mixed.'},done);
+
+TASKS.shake=(host,opt,done)=>{
+  const NEED=FAST?.12:5, mist=[]; let t0=0, raf=0, fin=false;
+  host.innerHTML='<div class="task"><h3>Shake the sample tube</h3>'+
+    '<svg class="pic small" viewBox="0 0 160 200" aria-hidden="true"><g id="shg"><rect x="60" y="22" width="40" height="24" rx="6" fill="#2F7FD0"/><path d="M64 46h32v110a16 16 0 0 1-32 0z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M66 118h28v38a14 14 0 0 1-28 0z" fill="#BFE0EE"/><line x1="80" y1="50" x2="80" y2="150" stroke="currentColor" stroke-width="2" opacity=".45"/></g></svg>'+
+    '<p class="tstat"><b id="shs">0.0</b> of 5 seconds</p><div class="meter wide"><i id="shb"></i></div>'+
+    '<div class="row"><button type="button" class="btn big'+(opt.guided?' is-next':'')+'" id="shbtn">Hold to shake</button></div><p class="tnote">Press and keep holding. With a keyboard, hold the space bar.</p><div class="tfb" aria-live="polite"></div></div>';
+  const btn=$('#shbtn',host), g=$('#shg',host);
+  const loop=()=>{ if(!t0) return; const el=(performance.now()-t0)/1000; $('#shs',host).textContent=Math.min(5,el*5/NEED).toFixed(1); $('#shb',host).style.width=Math.min(100,el/NEED*100)+'%';
+    g.setAttribute('transform','rotate('+(Math.sin(el*40)*14).toFixed(1)+' 80 100)');
+    if(el>=NEED){ fin=true; t0=0; g.removeAttribute('transform'); btn.disabled=true; taskMsg(host,'Five seconds. Mixed.','yes'); setTimeout(()=>done(mist),FAST?0:500); return; }
+    raf=requestAnimationFrame(loop); };
+  const down=e=>{ if(fin||t0) return; if(e&&e.preventDefault) e.preventDefault(); t0=performance.now(); taskMsg(host,''); loop(); };
+  const up=()=>{ if(fin||!t0) return; const el=(performance.now()-t0)/1000*5/NEED; t0=0; cancelAnimationFrame(raf); g.removeAttribute('transform'); $('#shb',host).style.width='0%'; $('#shs',host).textContent='0.0';
+    if(!mist.length) mist.push({what:'Stopped shaking after '+el.toFixed(1)+' seconds',why:'Shake hard for a full 5 seconds.'});
+    taskMsg(host,'That was '+el.toFixed(1)+' seconds. Shake hard for a full 5.'); sfx.bad(); };
+  btn.addEventListener('pointerdown',down); ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,up));
+  btn.addEventListener('keydown',e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); if(!e.repeat) down(); } });
+  btn.addEventListener('keyup',e=>{ if(e.key===' '||e.key==='Enter') up(); });
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+};
+
+const PIPSVG='<svg class="pic" viewBox="48 -92 528 426" role="img" aria-label="Sample tube on the left, assay tube on the right, transfer pipette above">'+
+ '<rect x="128" y="52" width="46" height="20" rx="5" fill="#2F7FD0" transform="rotate(20 151 62)"/>'+
+ '<line x1="146" y1="70" x2="134" y2="270" stroke="#9AA3AD" stroke-width="3"/><ellipse cx="134" cy="268" rx="6" ry="12" fill="#EADDB5"/>'+
+ '<path d="M94 232h56v32a28 28 0 0 1-56 0z" fill="#BFE0EE"/>'+
+ '<path d="M92 108h60v156a30 30 0 0 1-60 0z" fill="none" stroke="currentColor" stroke-width="2.5"/>'+
+ '<text x="122" y="320" text-anchor="middle" class="svgl">Sample tube</text>'+
+ '<rect x="406" y="118" width="48" height="104" rx="6" fill="none" stroke="currentColor" stroke-width="2.5"/>'+
+ '<rect id="dliq" x="409" y="219" width="42" height="0" fill="#BFE0EE"/>'+
+ '<line x1="400" y1="222" x2="460" y2="222" stroke="#D92D20" stroke-width="3" stroke-dasharray="6 4"/><text x="468" y="227" class="svgs">seal</text>'+
+ '<path d="M386 236h88v94h-88z" fill="#3D4EB0"/><rect x="412" y="244" width="36" height="30" rx="4" fill="#DFE6FF" opacity=".55"/>'+
+ '<text x="376" y="300" text-anchor="end" class="svgl">Assay tube</text>'+
+ '<text x="468" y="166" class="svgs">sample</text><text x="468" y="182" class="svgs">compartment</text>'+
+ '<g id="acap" class="mv"><rect x="400" y="96" width="60" height="24" rx="6" fill="#EEF1F4" stroke="#141C33" stroke-width="2"/></g>'+
+ '<g id="pp" class="mv"><rect id="pliq" x="-3" y="-70" width="6" height="70" fill="#4FA8CC" opacity="0"/><path d="M-4 0v-122h8v122z" fill="none" stroke="currentColor" stroke-width="2"/>'+
+ '<ellipse id="pbulbs" cx="0" cy="-146" rx="15" ry="24" fill="none" stroke="currentColor" stroke-width="2.5"/></g></svg>';
+
+TASKS.pipette=(host,opt,done)=>{
+  const st={pos:'aS',sq:false,loaded:false,cap:true,deliv:false}, mist=[], seen={}; let over=false;
+  const err=(code,what,why,crit)=>{ if(!seen[code]){ seen[code]=1; mist.push({what:what,why:why,crit:!!crit}); } taskMsg(host,why); sfx.bad(); buzz(); };
+  const hint=t=>{ if(opt.guided) taskMsg(host,t,'hint'); };
+  host.innerHTML='<div class="task piptask"><h3>Add the sample to the assay tube</h3>'+PIPSVG.replace('class="pic"','class="pic pippic"')+
+    '<p class="tstat" id="pstat"></p><div class="pctl"><button type="button" class="btn" id="pbulb"></button><button type="button" class="btn" id="ptip"></button><button type="button" class="btn" id="pcap"></button></div>'+
+    '<p class="tnote">About 200 µL. You do not measure it: squeeze fully and let go fully, and the pipette draws the right amount.</p><div class="tfb" aria-live="polite"></div></div>';
+  const X={aS:112,iS:112,aA:430,iA:430}, Y={aS:92,iS:252,aA:86,iA:210};
+  const next=()=>{ if(over) return null;
+    if(st.loaded){ if(st.pos==='iS') return 'tip'; if(st.pos==='aA') return st.cap?'cap':'tip'; if(st.pos==='iA') return 'bulb'; return null; }
+    if(st.deliv){ if(st.pos==='iA') return 'tip'; return st.cap?null:'cap'; }
+    if(st.pos==='aS') return st.sq?'tip':'bulb'; if(st.pos==='iS') return st.sq?'bulb':'tip'; return null; };
+  const draw=()=>{ $('#pp',host).style.transform='translate('+X[st.pos]+'px,'+Y[st.pos]+'px)';
+    $('#pbulbs',host).setAttribute('rx',st.sq?6:15); $('#pliq',host).setAttribute('opacity',st.loaded?1:0);
+    $('#dliq',host).setAttribute('height',st.deliv?22:0); $('#dliq',host).setAttribute('y',st.deliv?198:219);
+    $('#acap',host).style.transform=st.cap?'translate(0px,0px)':'translate(66px,-20px)';
+    const inA=st.pos==='iA', inS=st.pos==='iS', atS=st.pos==='aS'||inS;
+    $('#pbulb',host).textContent=st.sq?'Let go of the bulb slowly':'Squeeze the bulb flat';
+    $('#ptip',host).textContent=(inA||inS)?'Lift the tip out':'Lower the tip into the '+(atS?'sample':'assay tube');
+    $('#pcap',host).textContent=st.cap?'Unscrew the assay tube cap':'Screw the cap back on';
+    $('#pstat',host).textContent='Pipette '+(st.loaded?'holds the sample':st.deliv?'is empty, sample delivered':'is empty')+'. Bulb '+(st.sq?'squeezed flat':'relaxed')+'. Tip '+(inS?'in the sample':inA?'in the assay tube':atS?'above the sample tube':'above the assay tube')+'.';
+    $$('.pctl .btn',host).forEach(b=>b.classList.remove('is-next')); if(opt.guided){ const n=next(); if(n) $('#p'+n,host).classList.add('is-next'); } };
+  $('#pbulb',host).addEventListener('click',()=>{ if(over) return; taskMsg(host,''); sfx.click();
+    if(!st.sq){ st.sq=true;
+      if(st.pos==='iS'){ if(st.loaded){ st.loaded=false; taskMsg(host,'You pushed the sample back into the tube. Let go slowly to draw it up again.','hint'); }
+        else err('air','Squeezed the bulb with the tip already in the liquid','The tip was already in the liquid when you squeezed. That blows air through the sample. Squeeze first, then dip.'); }
+      else if(st.pos==='aA'&&st.loaded){ st.loaded=false; st.sq=false; st.pos='aS';
+        err('spill','Emptied the pipette outside the assay tube','The sample went onto the bench, not into the tube. On a real bench: clean up and start again with a new pipette. The tip goes down into the sample compartment before you squeeze.',true); }
+      else if(st.pos==='iA'&&st.loaded){ st.loaded=false; st.deliv=true; }
+    } else { st.sq=false;
+      if(st.pos==='iS'&&!st.loaded) st.loaded=true;
+      else if(st.pos==='iA'&&st.deliv){ st.deliv=false; st.loaded=true;
+        err('suck','Let go of the bulb with the tip still in the assay tube','Letting go inside the tube sucks the sample back up. Squeeze it out again and keep the bulb squeezed until the tip is out.'); }
+    } draw(); });
+  $('#ptip',host).addEventListener('click',()=>{ if(over) return; taskMsg(host,''); sfx.click();
+    if(st.pos==='aS'){ st.pos='iS'; if(!st.sq&&!st.loaded) hint('The tip is in the liquid with the bulb relaxed. Lift it out and squeeze first.'); }
+    else if(st.pos==='iS'){ if(st.loaded){ st.pos='aA'; taskMsg(host,'Sample drawn. Over to the assay tube.','yes'); } else st.pos='aS'; }
+    else if(st.pos==='aA'){ if(st.cap) err('cap','Tried to pipette into the assay tube with its cap on','The cap is still on the assay tube. Unscrew it first.'); else if(st.deliv) taskMsg(host,'The sample is already in. Screw the cap back on.','hint'); else st.pos='iA'; }
+    else if(st.pos==='iA'){ st.pos='aA'; if(st.deliv) taskMsg(host,'Tip is out. Now the cap.','yes'); }
+    draw(); });
+  $('#pcap',host).addEventListener('click',()=>{ if(over) return; taskMsg(host,''); sfx.click();
+    if(st.pos==='iA'){ taskMsg(host,'The pipette is in the way. Lift the tip out first.'); return; }
+    st.cap=!st.cap;
+    if(st.cap&&st.deliv&&st.pos==='aA'){ over=true; draw(); taskMsg(host,'Sample in, cap on. The run must start within 4 hours.','yes'); setTimeout(()=>done(mist),FAST?0:900); return; }
+    draw(); });
+  draw();
+};
+
+/* ---------- evidence cards for Find the fault ---------- */
+const HOUR='<svg class="sym" viewBox="0 0 20 24" aria-label="Use by"><path d="M3 2h14M3 22h14M5 2c0 6 10 6 10 10s-10 4-10 10M15 2c0 6-10 6-10 10s10 4 10 10" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const THERM='<svg class="sym" viewBox="0 0 20 24" aria-label="Store at"><path d="M10 3v12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="10" cy="18" r="4" fill="currentColor"/><path d="M2 6h5M13 12h5" stroke="currentColor" stroke-width="2"/></svg>';
+const SWABSVG='<svg class="pic small" viewBox="0 0 240 200" role="img" aria-label="A cotton bud on a wooden stick standing in a dry tube"><path d="M70 34h46v112a23 23 0 0 1-46 0z" fill="none" stroke="currentColor" stroke-width="2.5"/>'+
+ '<line x1="104" y1="6" x2="92" y2="150" stroke="#C49A5A" stroke-width="5" stroke-linecap="round"/><ellipse cx="92" cy="150" rx="9" ry="15" fill="#FFFFFF" stroke="#B5B5B5"/>'+
+ '<text x="132" y="40" class="svgs">wooden stick</text><text x="132" y="150" class="svgs">cotton tip</text><text x="132" y="170" class="svgs">no liquid</text></svg>';
+const PLANSVG='<svg class="pic" viewBox="0 0 460 300" role="img" aria-label="Bench seen from above: the analyser is hard against the wall, a carton is pushed up to its front and sun from the window falls on it">'+
+ '<rect x="20" y="14" width="420" height="18" fill="#8891A5"/><text x="30" y="27" class="svgs" style="fill:#fff">Wall</text>'+
+ '<rect x="40" y="32" width="390" height="240" fill="none" stroke="currentColor" stroke-width="2"/><text x="52" y="262" class="svgs">Bench, seen from above</text>'+
+ '<rect x="436" y="70" width="10" height="130" fill="#8CC8FF"/><text x="366" y="60" class="svgs">Window</text>'+
+ '<path d="M436 90L250 76M436 130L250 112M436 170L250 150" stroke="#E0A800" stroke-width="3" stroke-dasharray="8 6"/>'+
+ '<rect x="170" y="32" width="80" height="150" rx="6" fill="#EEF1F4" stroke="#141C33" stroke-width="2"/><text x="210" y="104" text-anchor="middle" class="svgs" style="fill:#141C33">Analyser</text><text x="210" y="172" text-anchor="middle" class="svgs" style="fill:#141C33">front</text>'+
+ '<rect x="158" y="182" width="104" height="52" fill="#D9B26A" stroke="#8A6A2A" stroke-width="2"/><text x="210" y="213" text-anchor="middle" class="svgs" style="fill:#3A2A08">Carton</text></svg>';
+function evidence(ev){ return '<div class="ev">'+ev.map(c=>{
+  if(c.k==='today') return '<div class="evc"><p class="evh">Today</p><p class="evbig">'+esc(new Date().toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'}))+'</p></div>';
+  if(c.k==='label') return '<div class="evc evlabel"><p class="evh">Label on the pouch</p><p class="lname">'+esc(c.name)+'</p><p><span class="symt">LOT</span>'+esc(c.lot)+'</p><p>'+HOUR+esc(c.exp)+'</p><p>'+THERM+'2 °C to 8 °C</p></div>';
+  if(c.k==='note') return '<div class="evc evnote"><p class="evh">What happened</p><p>'+esc(c.t)+'</p></div>';
+  if(c.k==='therm') return '<div class="evc"><p class="evh">'+esc(c.cap)+'</p><p class="evbig">'+esc(c.v)+'</p></div>';
+  if(c.k==='clock') return '<div class="evc evclock"><div><p class="evh">'+esc(c.la)+'</p><p class="evbig">'+esc(c.a)+'</p></div><div><p class="evh">'+esc(c.lb)+'</p><p class="evbig">'+esc(c.b)+'</p></div></div>';
+  if(c.k==='screen') return '<div class="evc evscr"><p class="evh">Analyser report</p><p class="scr-big">'+esc(c.big)+'</p></div>';
+  if(c.k==='swabs') return '<div class="evc">'+SWABSVG+'</div>';
+  if(c.k==='plan') return '<div class="evc evwide">'+PLANSVG+'</div>';
+  return ''; }).join('')+'</div>'; }
+
+/* Views, pages, router, start-up. */
+let viewClick=null, viewTok=0;
+coach.addEventListener('click',e=>{ if(viewClick) viewClick(e); });
+function cleanup(){ viewTok++; viewClick=null; if(active){ active.clearTimers(); active=null; } humOff(); hush(); closeFocus(); homeHud(); Bench.hotspots([]); }
+const modStatus=id=>{ const d=S.done[id]; return d?'Done, '+d.pct+'% right first time':'Not started'; };
+
+/* ---------- bench (home) ---------- */
+function viewBench(){ Bench.layout('bench'); Bench.view('wide'); setHud('idle',{sel:0});
+  const mods=[['parts','Name the parts','Tour the analyser and the kit, then get tested on them'],['swab','Collect the throat swab','Kit choice, technique, into the tube'],['test','Run a patient test','Log on to recorded result, pipette included'],
+    ['lot','Add a new tube lot','Negative and positive controls'],['faults','Find the fault','Twelve things that go wrong and what to do'],['check','Competency check','Ten questions and an unaided run']];
+  coach.innerHTML='<section class="home"><h1>Strep A bench trainer</h1><p class="lede">Practise the whole job on a simulated bench: the swab, the test, the controls and the things that go wrong. No patient, no reagents, no risk.</p>'+
+    '<h2>If you run the tests</h2><ol class="mods">'+mods.map(m=>'<li><a href="#'+m[0]+'"><b>'+m[1]+'</b><span>'+m[2]+'</span><em'+(S.done[m[0]]?' class="ok"':'')+'>'+modStatus(m[0])+'</em></a></li>').join('')+'</ol>'+
+    '<h2>If you are someone else</h2><ul class="mods"><li><a href="#site"><b>I look after the service</b><span>Set-up checklist, quality control, standards, limits</span></a></li><li><a href="#patient"><b>I am having the test</b><span>What happens and what the result means</span></a></li></ul>'+
+    '<p class="fine">Steps follow the maker\'s published US instructions. The instructions supplied with your kit and your site procedures come first. <a href="#sources">Sources</a></p></section>'; }
+
+/* ---------- step modules ---------- */
+const DEFS={swab:SWAB,test:TEST,lot:LOT};
+function viewRun(def){ Bench.layout(def.id); Bench.view(def.id==='swab'?'kit':'wide'); setHud('idle',{sel:0});
+  coach.innerHTML='<section class="step intro"><p class="mod">'+def.steps.length+' steps</p><h2>'+esc(def.name)+'</h2><p class="ask">'+esc(def.intro)+'</p>'+
+    '<p class="tip">'+(S.mode==='guided'?'Guided: the right action is marked and explained before you act.':'Practice: nothing is marked. Choose, then read why. Show me gives a hint.')+' Switch with the Guided and Practice buttons at the top.</p>'+
+    (Bench.ok()?'<p class="tip">You can also click things on the bench, such as the fridge, the tube and the bin. Drag the bench to look around.</p>':'')+
+    '<div class="row"><button type="button" class="btn big" id="startbtn">Start</button></div></section>';
+  viewClick=e=>{ if(e.target.id==='startbtn') startRun(def.id); }; }
+function startRun(id){ const def=DEFS[id]; if(!def) return; cleanup(); const ctx={}; if(id==='test') ctx.result=['pos','neg','inv'][(S.runs||0)%3]; if(id==='lot') ctx.sample='CONTROL';
+  active=new Runner(def,{ctx:ctx}); active.start(); }
+
+/* ---------- name the parts ---------- */
+function viewParts(){ let tab='an', sel=null, quiz=null;
+  Bench.layout('parts'); setHud('idle',{sel:0}); Bench.view('front');
+  const items=()=>tab==='an'?PARTS:KIT;
+  function explore(){ const L=items();
+    coach.innerHTML='<section class="step"><p class="mod">Tour, then test</p><h2>Name the parts</h2>'+
+      '<div class="seg"><button type="button" data-tab="an" aria-pressed="'+(tab==='an')+'">Analyser</button><button type="button" data-tab="kit" aria-pressed="'+(tab==='kit')+'">Kit on the bench</button></div>'+
+      '<p class="ask">Pick a part from the list'+(Bench.ok()?' or a numbered dot on the bench':'')+'.</p>'+
+      '<ol class="plist">'+L.map((p,i)=>'<li><button type="button" data-p="'+p.id+'" aria-expanded="'+(sel===p.id)+'"><b>'+(i+1)+'</b>'+esc(p.n)+'</button>'+(sel===p.id?'<p class="pd">'+esc(p.d)+' '+srcChip(p.src)+'</p>':'')+'</li>').join('')+'</ol>'+
+      '<div class="row"><button type="button" class="btn" id="pquiz">Test me on the analyser</button><a class="btn ghost" href="#swab">Next: Collect the throat swab</a></div></section>';
+    Bench.hotspots(L.map(p=>({id:p.id,n:p.n})),pickPart); if(sel) Bench.markHot(sel); }
+  function pickPart(id){ const p=items().find(x=>x.id===id); if(!p) return; sel=id; sfx.click(); Bench.view(p.v||(id==='fridge'?'fridge':(id==='bin'||id==='qc'||id==='cards')?'wide':'kit')); explore(); say(p.n+'. '+p.d);
+    const b=$('[data-p="'+id+'"]',coach); if(b&&b.scrollIntoView) b.scrollIntoView({block:'nearest'}); }
+  function ask(){ const q=quiz.qs[quiz.i]; quiz.tried=false; quiz.ans=false;
+    coach.innerHTML='<div class="chead"><p class="mod">Name the parts: test</p>'+tubebar(quiz.i,quiz.qs.length)+'<p class="count">Question '+(quiz.i+1)+' of '+quiz.qs.length+'</p></div><section class="step"><h2>'+esc(q.q)+'</h2>'+
+      (Bench.ok()?'<p class="ask">Click its dot on the analyser. Use Front, Top and Back to look around.</p>':'<div class="choices">'+shuffle(PARTS).map(p=>'<button type="button" class="choice" data-ans="'+p.id+'">'+esc(p.n)+'</button>').join('')+'</div>')+
+      '<div class="fb" id="fb" aria-live="polite"></div></section>'; coach.scrollTop=0;
+    Bench.hotspots(PARTS.map((p,i)=>({id:p.id,n:'',aria:'Dot '+(i+1)})),answer); say(q.q); }
+  function answer(id){ if(!quiz||quiz.ans) return; const q=quiz.qs[quiz.i], fb=$('#fb',coach);
+    if(id===q.id){ quiz.ans=true; if(!quiz.tried) quiz.right++; sfx.ok(); Bench.markHot(id);
+      fb.innerHTML='<p class="yes"><b>'+esc(q.n)+'.</b> '+esc(q.d)+'</p><div class="row"><button type="button" class="btn" id="qnext">'+(quiz.i+1<quiz.qs.length?'Next question':'See the score')+'</button></div>'; }
+    else { quiz.tried=true; sfx.bad(); buzz(); const w=PARTS.find(p=>p.id===id); fb.innerHTML='<p class="no"><b>Not that.</b> That is the '+esc(w?w.n.toLowerCase():'wrong part')+'. Try again.</p>'; } }
+  function endQuiz(){ const n=quiz.qs.length, pct=Math.round(quiz.right/n*100), p=S.done.parts; if(!p||pct>=p.pct){ S.done.parts={pct:pct,at:Date.now()}; save(); }
+    sfx.done(); Bench.hotspots([]); Bench.view('wide');
+    coach.innerHTML='<section class="step"><p class="mod">Name the parts: test</p><h2>Finished</h2><p class="score"><b>'+quiz.right+'</b> of '+n+' found first time</p>'+
+      '<div class="row"><button type="button" class="btn" id="pquiz">Test me again</button><button type="button" class="btn ghost" id="ptour">Back to the tour</button><a class="btn ghost" href="#swab">Next: Collect the throat swab</a></div></section>'; quiz=null; }
+  viewClick=e=>{ const t=e.target.closest('[data-tab]'), p=e.target.closest('[data-p]'), a=e.target.closest('[data-ans]');
+    if(t){ tab=t.getAttribute('data-tab'); sel=null; Bench.view(tab==='an'?'front':'kit'); explore(); }
+    else if(p) pickPart(p.getAttribute('data-p'));
+    else if(a) answer(a.getAttribute('data-ans'));
+    else if(e.target.id==='pquiz'){ quiz={qs:shuffle(PARTS).slice(0,8),i:0,right:0}; tab='an'; sel=null; Bench.view('wide'); ask(); }
+    else if(e.target.id==='qnext'){ quiz.i++; if(quiz.i>=quiz.qs.length) endQuiz(); else ask(); }
+    else if(e.target.id==='ptour'){ Bench.view('front'); explore(); } };
+  explore(); }
+
+/* ---------- find the fault ---------- */
+function viewFaults(){ Bench.layout('faults'); Bench.view('wide'); setHud('idle',{sel:0});
+  const F={i:-1,stage:0,right:0,tried:false,errs:[],order:[]}, total=FAULTS.length*2, tok=viewTok;
+  function intro(){ coach.innerHTML='<section class="step intro"><p class="mod">'+FAULTS.length+' cases</p><h2>Find the fault</h2><p class="ask">Each case shows what an operator would see. Say what is wrong, then say what you would do.</p><p class="tip">Nothing is marked for you here. Every wrong answer is explained.</p><div class="row"><button type="button" class="btn big" id="fstart">Start</button></div></section>'; }
+  function show(){ if(tok!==viewTok) return; const c=FAULTS[F.i], list=F.stage===0?c.a1:c.a2; F.tried=false; F.order=shuffle(list.map((x,k)=>k));
+    const nar=NARROW(), evh='<div class="task evtask">'+(nar?'':'<h3>'+esc(c.title)+'</h3>')+evidence(c.ev)+'</div>';
+    if(nar) closeFocus(); else if(F.stage===0) openFocus().innerHTML=evh;
+    coach.innerHTML='<div class="chead"><p class="mod">Find the fault</p>'+tubebar(F.i,FAULTS.length)+'<p class="count">Case '+(F.i+1)+' of '+FAULTS.length+'</p></div><section class="step"><h2>'+esc(c.title)+'</h2>'+(nar?evh:'')+'<p class="ask">'+(F.stage===0?'What is wrong here?':'What do you do?')+'</p>'+
+      '<div class="choices">'+F.order.map(k=>'<button type="button" class="choice" data-f="'+k+'">'+esc(list[k].t)+'</button>').join('')+'</div><div class="fb" id="fb" aria-live="polite"></div></section>'; coach.scrollTop=0; topUp(); }
+  function pick(k,btn){ const c=FAULTS[F.i], a=(F.stage===0?c.a1:c.a2)[k]; if(!a) return;
+    if(a.ok){ btn.classList.add('right'); sfx.ok(); if(!F.tried) F.right++; $$('.choice',coach).forEach(b=>{ b.disabled=true; });
+      if(F.stage===0){ F.stage=1; setTimeout(show,FAST?0:450); }
+      else $('#fb',coach).innerHTML='<p class="yes">'+esc(c.tip)+' '+srcChip(c.src)+'</p><div class="row"><button type="button" class="btn" id="fnext">'+(F.i+1<FAULTS.length?'Next case':'See the score')+'</button></div>'; }
+    else { btn.classList.add('wrong'); btn.disabled=true; sfx.bad(); buzz(); if(!F.tried) F.errs.push({step:c.title,what:a.t,crit:!!a.crit,why:a.why}); F.tried=true;
+      $('#fb',coach).innerHTML='<p class="no"><b>'+(a.crit?'Stop. ':'Not that. ')+'</b>'+esc(a.why)+'</p>'; } }
+  function end(){ closeFocus(); const pct=Math.round(F.right/total*100), p=S.done.faults; if(!p||pct>=p.pct){ S.done.faults={pct:pct,crit:F.errs.filter(e=>e.crit).length,at:Date.now()}; save(); } sfx.done();
+    coach.innerHTML='<div class="chead"><p class="mod">Find the fault</p>'+tubebar(99,FAULTS.length)+'</div><section class="step"><h2>Finished</h2><p class="score"><b>'+F.right+'</b> of '+total+' answers right first time</p>'+errList(F.errs)+
+      '<div class="row"><button type="button" class="btn" id="fagain">Go again</button><a class="btn ghost" href="#check">Next: Competency check</a></div></section>'; }
+  viewClick=e=>{ const c=e.target.closest('[data-f]');
+    if(c&&!c.disabled) pick(+c.getAttribute('data-f'),c);
+    else if(e.target.id==='fstart'||e.target.id==='fnext'){ F.i++; F.stage=0; if(F.i>=FAULTS.length) end(); else show(); }
+    else if(e.target.id==='fagain'){ route(); } };
+  intro(); }
+
+/* ---------- competency check ---------- */
+function viewCheck(){ Bench.layout('bench'); Bench.view('wide'); setHud('idle',{sel:0});
+  const C={qs:[],i:0,right:0,miss:[],ans:false,order:[],prac:null}, tok=viewTok;
+  function intro(){ coach.innerHTML='<section class="step intro"><p class="mod">Two parts, about 10 minutes</p><h2>Competency check</h2><p class="ask">Part 1 is ten questions. Part 2 is a patient test with no help: nothing is marked, there are no hints and every slip is logged.</p>'+
+    '<p class="tip">You finish with a practice record you can copy. It is a rehearsal. Sign-off on the real analyser belongs to your site supervisor.</p><div class="row"><button type="button" class="btn big" id="cstart">Start part 1</button></div></section>'; }
+  function ask(){ const q=C.qs[C.i]; C.ans=false; C.order=shuffle(q.a.map((x,k)=>k));
+    coach.innerHTML='<div class="chead"><p class="mod">Competency check, part 1</p>'+tubebar(C.i,C.qs.length)+'<p class="count">Question '+(C.i+1)+' of '+C.qs.length+'</p></div><section class="step"><h2>'+esc(q.q)+'</h2>'+
+      '<div class="choices">'+C.order.map(k=>'<button type="button" class="choice" data-q="'+k+'">'+esc(q.a[k])+'</button>').join('')+'</div><div class="fb" id="fb" aria-live="polite"></div></section>'; coach.scrollTop=0; say(q.q); }
+  function answer(k,btn){ if(C.ans) return; C.ans=true; const q=C.qs[C.i], ok=k===0; $$('.choice',coach).forEach(b=>{ b.disabled=true; if(b.getAttribute('data-q')==='0') b.classList.add('right'); });
+    if(ok){ C.right++; sfx.ok(); } else { btn.classList.add('wrong'); sfx.bad(); buzz(); C.miss.push({step:q.q,what:q.a[k],why:q.why}); }
+    $('#fb',coach).innerHTML='<p class="'+(ok?'yes':'no')+'"><b>'+(ok?'Right. ':'Not that. ')+'</b>'+esc(q.why)+' '+srcChip(q.src)+'</p><div class="row"><button type="button" class="btn" id="cnext">'+(C.i+1<C.qs.length?'Next question':'On to part 2')+'</button></div>'; }
+  function part2(){ coach.innerHTML='<section class="step intro"><p class="mod">Competency check, part 2</p><h2>Unaided patient test</h2><p class="score"><b>'+C.right+'</b> of '+C.qs.length+' on the questions</p>'+
+    '<p class="ask">Now run a patient test from log on to recorded result. Nothing is marked. The insert timer is live.</p><div class="row"><button type="button" class="btn big" id="cprac">Start part 2</button></div></section>'; }
+  function record(r){ if(tok!==viewTok) return; C.prac=r; const qp=Math.round(C.right/C.qs.length*100), pass=qp>=80&&r.pct>=80&&r.crit===0, when=new Date().toLocaleString('en-AU',{dateStyle:'medium',timeStyle:'short'});
+    S.done.check={pct:Math.min(qp,r.pct),crit:r.crit,at:Date.now()}; save();
+    const text=()=>['Strep A bench trainer: practice record','Name: '+(($('#recname',coach)||{}).value||'not given'),'Date: '+when,'Questions: '+C.right+' of '+C.qs.length+' ('+qp+'%)',
+      'Unaided run: '+r.first+' of '+r.total+' steps right first time ('+r.pct+'%)','Safety-critical errors: '+r.crit,'Time on the run: '+mmss(r.secs),'Suggested mark (80% each part, no safety-critical errors): '+(pass?'met':'not met'),
+      'This is a simulator rehearsal, not a competency sign-off.'].concat(r.errs.map(e=>'- '+e.step+': '+e.what)).join('\n');
+    coach.innerHTML='<section class="step"><p class="mod">Competency check</p><h2>Practice record</h2>'+
+      '<dl class="rec"><dt>Questions</dt><dd>'+C.right+' of '+C.qs.length+'</dd><dt>Unaided run</dt><dd>'+r.first+' of '+r.total+' right first time</dd><dt>Safety-critical errors</dt><dd>'+r.crit+'</dd><dt>Time on the run</dt><dd>'+mmss(r.secs)+'</dd><dt>Date</dt><dd>'+esc(when)+'</dd></dl>'+
+      '<p class="'+(pass?'yes':'no')+'"><b>'+(pass?'Meets the suggested mark.':'Below the suggested mark.')+'</b> The suggested mark is 80% on each part with no safety-critical errors. Your site sets the real standard, and a supervisor watching you on the real analyser is what counts.</p>'+
+      '<label class="fld" for="recname">Name for the record (not saved anywhere)</label><input class="inp" id="recname" type="text" autocomplete="off" maxlength="60">'+
+      '<div class="row"><button type="button" class="btn" id="copyrec">Copy the record</button><button type="button" class="btn ghost" id="cagain">Take it again</button></div><textarea class="inp" id="rectext" rows="8" readonly hidden></textarea>'+
+      errList(C.miss.concat(r.errs))+'</section>';
+    C.text=text; }
+  viewClick=e=>{ const c=e.target.closest('[data-q]'), id=e.target.id;
+    if(c&&!c.disabled) answer(+c.getAttribute('data-q'),c);
+    else if(id==='cstart'){ C.qs=shuffle(QUIZ).slice(0,10); C.i=0; C.right=0; C.miss=[]; ask(); }
+    else if(id==='cnext'){ C.i++; if(C.i>=C.qs.length) part2(); else ask(); }
+    else if(id==='cprac'){ const keep=viewClick; active=new Runner(TEST,{mode:'check',ctx:{result:['pos','neg','inv'][Math.floor(Math.random()*3)]},onEnd:r=>{ viewClick=keep; record(r); }}); active.start(); }
+    else if(id==='copyrec'){ const t=C.text(), ta=$('#rectext',coach), fall=()=>{ ta.hidden=false; ta.value=t; ta.focus(); ta.select(); toast('Select the text below and copy it.'); };
+      try{ navigator.clipboard.writeText(t).then(()=>toast('Record copied.'),fall); }catch(x){ fall(); } }
+    else if(id==='cagain'){ route(); } };
+  intro(); }
+
+/* ---------- pages ---------- */
+const c2=k=>srcChip(k);
+function pagePatient(){ return '<article class="doc"><p class="for">For patients and families</p><h1>Your throat swab test</h1>'+
+  '<p class="lede">A sore throat can be caused by a germ called Strep A. This test looks for it while you wait.</p>'+
+  '<ol class="pcards">'+
+  '<li><h2>The swab</h2><p>A nurse, health worker or doctor rubs a soft swab on the back of your throat and on your tonsils. It takes a few seconds. It can tickle or make you gag, and then it is over.</p></li>'+
+  '<li><h2>The machine</h2><p>The swab goes into a small tube of liquid. A little of that liquid goes into a test tube, and the test tube goes into a machine in the clinic. The machine looks for the DNA of Strep A. It takes about 15 minutes.</p></li>'+
+  '<li><h2>The result</h2><p>The machine gives one of three answers.</p><dl class="res3"><dt>Strep A found</dt><dd>The germ is in your throat. Your clinician will talk with you about antibiotics.</dd>'+
+    '<dt>Strep A not found</dt><dd>The test did not find the germ. A test can miss it, so your clinician looks at the whole picture, not the test alone.</dd>'+
+    '<dt>No result</dt><dd>Sometimes the machine cannot tell. The test is run again, usually from the same swab.</dd></dl></li>'+
+  '<li><h2>Treatment</h2><p>The test helps. Your clinician decides. In communities where rheumatic fever is common, children with a sore throat are often given antibiotics straight away, before the result comes back. That is what the national guideline says to do. It is not a mistake.</p></li>'+
+  '<li><h2>Why Strep A matters</h2><p>Most sore throats get better. Strep A that is not treated can lead to rheumatic fever, and rheumatic fever can damage the heart. Treating Strep A early protects the heart. If you are given antibiotics, finish them.</p></li></ol>'+
+  '<h2>Good questions to ask</h2><ul><li>Do I need antibiotics today?</li><li>When will I know the result?</li><li>What should I do if my throat is still sore in a few days?</li></ul>'+
+  '<aside class="staffnote"><h2>Note for staff</h2><p>This page is plain wording for you to adapt. It is not an approved patient handout. The maker publishes no patient training for this test, because patients do not run it: trained staff do. Have your clinicians check the wording. For Aboriginal and Torres Strait Islander communities, develop it with community members and health workers before it is used: the 2022 national roadmap for Strep A point-of-care testing calls for education resources co-designed with people living with rheumatic fever. '+c2('rhd')+' '+c2('mja')+' '+c2('pi')+'</p></aside></article>'; }
+
+function pageSite(){ const chk=CHECKS.map(c=>'<li><label for="'+c[0]+'"><input type="checkbox" id="'+c[0]+'"'+(S.site[c[0]]?' checked':'')+'><span>'+esc(c[1])+'</span></label></li>').join('');
+  const row=(a,b)=>'<tr><th scope="row">'+a+'</th><td>'+b+'</td></tr>';
+  return '<article class="doc"><p class="for">For practice managers, supervisors and clinical leads</p><h1>Running the service</h1>'+
+  '<p class="lede">The analyser is the easy part. A point-of-care test is only as good as the storage, training, controls and records around it.</p>'+
+  '<h2>Before you rely on it</h2><ul class="facts">'+
+  '<li><b>Throat swabs only.</b> The test is intended for throat swabs from people with signs and symptoms of pharyngitis. A Queensland trial of the same test on skin sores is registered. That is research, not approved use. '+c2('pi')+' '+c2('csiro')+'</li>'+
+  '<li><b>A negative does not close the question.</b> The insert says a negative does not rule out infection and is not the only basis for treatment, with culture if symptoms persist. National guidance for children at high risk of rheumatic fever is to treat after the swab without waiting for the result. Your clinicians need to write down how this test fits with that. '+c2('pi')+' '+c2('rhd')+'</li>'+
+  '<li><b>Accuracy in the maker\'s studies.</b> Against culture: 98.3% sensitivity and 94.2% specificity in 570 swabs at six sites. With 17 untrained operators at five sites: 97.7% and 93.3% in 427 swabs. '+c2('pi')+' '+c2('wang')+'</li>'+
+  '<li><b>Runs do fail.</b> In an independent clinic study the test agreed with laboratory PCR in 97.2% of samples, and 6.6% of runs (33 of 501) ended without a result. Budget tubes and time for repeats. '+c2('mayo')+'</li>'+
+  '<li><b>Remote programs have mostly used other analysers.</b> The 2022 national roadmap for Strep A point-of-care testing builds on the GeneXpert network already in remote clinics, and the Kimberley school study used a different analyser again. The roadmap also noted that Strep A point-of-care testing was not on the Medicare Benefits Schedule at that time. Check the current position before you plan funding. '+c2('mja')+' '+c2('kim')+'</li>'+
+  '<li><b>These are US documents.</b> Everything in this trainer follows the maker\'s US publications. Ask Roche Diagnostics Australia for the Australian instructions for use, and confirm the ARTG listing for the test you intend to run.</li></ul>'+
+  '<h2>What the maker provides</h2><ul>'+
+  '<li>Quick Reference Instructions, the package insert and the lot validation guide for the Strep A test. The quick reference is written for operators with no laboratory background. '+c2('qri')+' '+c2('pi')+' '+c2('lot')+'</li>'+
+  '<li>The User Guide and Quick Start Guide for the analyser. '+c2('ug')+' '+c2('qsg')+'</li>'+
+  '<li>A quick start portal with seven set-up steps, most with a short video: logging on, user settings, network, system settings, running quality control, running a test and going live. It also offers a sample policies and procedures manual for the Strep A test. '+c2('portal')+'</li>'+
+  '<li>Instrument training from Roche. The User Guide points US customers to Roche Diagnostics University and field-based training. Ask Roche Diagnostics Australia what is offered here. '+c2('ug')+'</li></ul>'+
+  '<p>There is no patient training, because patients do not run the test. The <a href="#patient">patient page</a> has wording you can adapt.</p>'+
+  '<h2>What Australian standards expect</h2><div class="tw"><table><tbody>'+
+  row('NPAAC Requirements for point of care testing, second edition 2021','In use. The current national requirements for point-of-care testing. '+c2('npaac'))+
+  row('ACSQHC Advisory GP21/01, version 2.1','For general practices accredited for point-of-care testing: equipment on the ARTG, working, serviced with quality control and external quality assurance, and staff trained on it. '+c2('gp'))+
+  row('ACSQHC Point of Care Testing Standard, draft 0.3, November 2025','Draft. A named supervisor. Training by a qualified person and competence assessed before testing. A documented quality control process, including each new reagent lot. External quality assurance where available. Devices on the ARTG and used as the maker instructs. Results recorded with patient, device, lot and quality control details. '+c2('std'))+
+  row('ACSQHC Point of Care Testing Guide, draft, September 2026','Draft. A competency register. Reassessment after long gaps, incidents or method changes. Quality control after a new lot, maintenance, a move, a drop or a doubtful result. A consumables log with lots and use-by dates. Temperature logs. '+c2('gde'))+
+  '</tbody></table></div><p class="fine">The two ACSQHC documents were drafts when checked in December 2026. Look for final versions.</p>'+
+  '<h2>Set-up checklist</h2><p>Ticks are saved in this browser only. <span id="chkcount"></span></p><ul class="checks">'+chk+'</ul>'+
+  '<h2>Who can do what on the analyser</h2><div class="tw"><table><tbody>'+
+  row('User','Runs tests, views tube lots, changes their own password and badge.')+row('Supervisor','As a user, plus reviews results, manages users, sets up the analyser apart from the network, manages tube lots and installs assays.')+
+  row('Administrator','As a supervisor, plus network settings, all users, and software and assay updates.')+'</tbody></table></div>'+
+  '<p>Every action goes into an audit trail with the user and a time stamp. The screen locks itself after 3 minutes unless your site changes the setting. '+c2('faq')+' '+c2('ug')+'</p>'+
+  '<h2>Quality control</h2><ul><li>Every new lot of tubes: Add Lot with one negative and one positive control before any patient test. '+c2('lot')+'</li>'+
+  '<li>Beyond that the maker sets no routine schedule. Extra controls follow your local and accreditation requirements. The draft national standard proposes at least monthly, plus every new lot. '+c2('pi')+' '+c2('std')+'</li>'+
+  '<li>A rejected control is repeated once with fresh control. A second failure stops patient testing on that lot until Roche has been contacted. '+c2('pi')+'</li></ul>'+
+  '<h2>Cleaning and care</h2><div class="tw"><table><tbody>'+
+  row('Touch screen','Dry, soft, lint-free cloth. No isopropanol or bleach for routine cleaning.')+row('Outside and front buttons','Cloth dampened with 70% isopropanol, or with 5 to 10% bleach followed by two wipes of 70% isopropanol.')+
+  row('Barcode reader window','Only after repeated scan failures. Shut down first, wipe with a cloth moistened with 70% isopropanol. No bleach.')+
+  row('Cleaning tool','Only when the screen says Use cleaning tool. It does not decontaminate.')+row('Never','Spray or pour liquid onto the analyser or power supply, or clean inside through the vents.')+
+  '</tbody></table></div><p>'+c2('ug')+' '+c2('faq')+'</p>'+
+  '<h2>Messages and what to do</h2><div class="tw"><table><tbody>'+
+  row('The door closes before the tube is in','Scan the tube again, then insert.')+row('Assay Invalid or Strep A Indeterminate','No result. Repeat with a new tube from the same sample or a new swab. If it repeats, send a specimen to the laboratory.')+
+  row('[Error] Assay Aborted','No result. Repeat with a new tube. If errors repeat, contact Roche.')+row('Repeated barcode scan failures','Clean the barcode reader window as above.')+
+  row('Tube entry door error','Remove the tube by hand, then choose Manual and Confirm to operate the door.')+row('Analyzer temperature message','Shut down and wait for the temperature to settle. Check the vents and the room.')+
+  row('Internal storage is full','Archive and delete data.')+row('Memory is full','Restart the analyser.')+
+  row('No response','Try a normal shutdown. If that fails, hold the power button for 5 to 10 seconds, wait about 10 seconds and press it again.')+row('Liquid in the tube slot','Stop using the analyser and contact Roche.')+
+  '</tbody></table></div><p>'+c2('ug')+' '+c2('qri')+'</p>'+
+  '<h2>The analyser in numbers</h2><ul><li>24.1 cm deep, 11.4 cm wide, 19.0 cm high, 3.76 kg</li><li>Works at 15 to 32 °C and 15 to 80% humidity without condensation, up to 2000 m altitude</li><li>Supplied power supply, 100 to 240 V AC</li><li>Stores about 20,000 results</li><li>A run takes about 15 minutes</li></ul><p>'+c2('ug')+' '+c2('pi')+'</p></article>'; }
+
+function pageSources(){ const groups=[]; Object.keys(SRC).forEach(k=>{ const s=SRC[k]; let g=groups.find(x=>x.g===s.g); if(!g){ g={g:s.g,items:[]}; groups.push(g); } g.items.push(s); });
+  return '<article class="doc"><p class="for">Where the facts come from</p><h1>Sources</h1><p class="lede">Every step, limit and number in this trainer comes from one of these documents. Where the trainer and your own instructions for use differ, yours win.</p>'+
+  groups.map(g=>'<h2>'+esc(g.g)+'</h2><ul class="srclist">'+g.items.map(s=>'<li><a href="'+esc(s.u)+'" target="_blank" rel="noopener">'+esc(s.t)+'</a></li>').join('')+'</ul>').join('')+
+  '<h2>What this trainer is not</h2><p>It is an independent practice tool. It is not made, reviewed or endorsed by Roche or Copan, and their product names are used only to say what the tool is about. The bench and analyser screen are simplified drawings, and screen wording on a real analyser depends on its software version. It does not replace the instructions for use, the User Guide, training from the maker or your site\'s competency assessment, and it gives no treatment advice.</p></article>'; }
+
+/* ---------- router ---------- */
+const ROUTES={bench:viewBench,parts:viewParts,swab:()=>viewRun(SWAB),test:()=>viewRun(TEST),lot:()=>viewRun(LOT),faults:viewFaults,check:viewCheck,patient:pagePatient,site:pageSite,sources:pageSources};
+const PAGES={patient:1,site:1,sources:1};
+let routeName='bench';
+function route(){ let r=(location.hash||'').replace(/^#/,''); if(!ROUTES[r]) r='bench'; cleanup(); routeName=r;
+  $$('#tabs a').forEach(a=>{ if(a.getAttribute('href')==='#'+r) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  const pg=!!PAGES[r]; workEl.hidden=pg; pageEl.hidden=!pg; $('#modes').hidden=!DEFS[r]; $('#srccard').hidden=true;
+  if(pg){ Bench.stop(); pageEl.innerHTML=ROUTES[r](); pageEl.scrollTop=0; if(r==='site') chkCount(); }
+  else { Bench.start(); Bench.resize(); ROUTES[r](); }
+  try{ window.scrollTo(0,0); }catch(e){} }
+function chkCount(){ const n=CHECKS.filter(c=>S.site[c[0]]).length, el=$('#chkcount'); if(el) el.textContent=n+' of '+CHECKS.length+' done.'; }
+window.addEventListener('hashchange',route);
+pageEl.addEventListener('change',e=>{ const t=e.target; if(t&&t.type==='checkbox'&&t.id){ S.site[t.id]=t.checked; save(); chkCount(); } });
+
+/* ---------- top bar, sources card, stage tools ---------- */
+function paintTools(){ $$('#modes [data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute('data-mode')===S.mode)));
+  const s=$('#snd'), v=$('#vox'); s.setAttribute('aria-pressed',String(!!S.sound)); s.textContent=S.sound?'Sound on':'Sound off';
+  v.setAttribute('aria-pressed',String(!!S.voice)); v.textContent=S.voice?'Voice on':'Voice off'; v.hidden=!('speechSynthesis' in window); }
+$('#bar').addEventListener('click',e=>{ const m=e.target.closest('[data-mode]');
+  if(m){ S.mode=m.getAttribute('data-mode'); save(); paintTools();
+    if(active&&active.mode!=='check'){ active.mode=S.mode; const st=active.cur; if(st&&!st.task&&!st.run&&!st.wait&&!active.busy){ active.render(); if(st.timed) active.tickTimed(); } }
+    else if(!active&&DEFS[routeName]) route(); }
+  else if(e.target.id==='snd'){ S.sound=!S.sound; save(); paintTools(); if(S.sound) sfx.click(); else humOff(); }
+  else if(e.target.id==='vox'){ S.voice=!S.voice; save(); paintTools(); if(S.voice) say('Voice guide on.'); else hush(); } });
+document.addEventListener('click',e=>{ const s=e.target.closest('a.src'); if(!s) return; e.preventDefault(); const k=Object.keys(SRC).find(x=>SRC[x].t===s.getAttribute('title')); if(!k) return;
+  $('#srctitle').textContent=SRC[k].t; const a=$('#srclink'); a.href=SRC[k].u; $('#srccard').hidden=false; });
+$('#srcclose').addEventListener('click',()=>{ $('#srccard').hidden=true; });
+$('#views').addEventListener('click',e=>{ const b=e.target.closest('[data-view]'); if(b){ sfx.click(); Bench.view(b.getAttribute('data-view')); } });
+
+/* ---------- start ---------- */
+const glok=Bench.init($('#gl'),$('#stage3d'),$('#hot'));
+if(FAST||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) Bench.fast(true);
+if(!glok){ $('#nogl').hidden=false; $('#views').hidden=true; }
+Bench.onPick(o=>{ if(active) active.pick(o); });
+const mq=window.matchMedia?matchMedia('(min-width:861px)'):null, ins=()=>Bench.inset(mq&&mq.matches?150:0,mq&&mq.matches?16:0);
+ins(); if(mq&&mq.addEventListener) mq.addEventListener('change',ins);
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(hudModel) Bench.screen(hudModel); });
+paintTools(); route();
+window.__sim={get active(){ return active; },S:S,Bench:Bench,route:route};
+
+})();
+</script>
+</body>
+</html>
