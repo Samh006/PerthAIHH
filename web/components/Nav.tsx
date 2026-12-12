@@ -32,6 +32,7 @@ export default function Nav() {
           ))}
           {/* a static page, not a Next route, so a plain link with the base path */}
           <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/trainer/`}>Trainer</a>
+          <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/simulation/`}>Simulation (concept)</a>
         </nav>
       </div>
     </header>
