@@ -1,0 +1,31 @@
+Excerpt, verbatim, from https://hackathon.perthai.org/content.js (lines 96-123), fetched 12 Dec 2026 about 11:50 AWST.
+The rubric is not shown on the rendered pages; it lives in the site's content bundle.
+
+    // Study booths, in fill order: the largest team gets the first. Six seats each.
+    booths: [427, 428, 429, 430, 431, 432, 424, 423, 422, 421, 420, 419, 406, 405],
+    // Judging groups walk these booths when judging starts. CONFIRM once the room split is agreed.
+    boothGroups: [
+      { name: 'Group A', booths: [427, 428, 429, 430, 431, 432, 424] },
+      { name: 'Group B', booths: [423, 422, 421, 420, 419, 406, 405] }
+    ],
+
+    // The problem statement and what each tier asks for are in brief.js
+    challenge: {
+      // Credit the real work. Partners as listed on perthai.org; imply nothing beyond that.
+      credit: 'Built with the Heart Foundation, The University of Queensland (through the Poche Centre for Indigenous Health, which hosts the SToPPING ARF trial) and CSIRO. The problem space belongs to researchers, clinicians and Aboriginal Community Controlled Health Organisations. Today we build ideas they may choose to use.',
+      // Progressive levels: every team starts at Bronze and moves up when it is done. Gold is open.
+      tiers: [
+        { id: 'bronze', name: 'Bronze', fits: 'Everyone starts here' },
+        { id: 'silver', name: 'Silver', fits: 'Next, once Bronze works' },
+        { id: 'gold', name: 'Gold', fits: 'Once Silver works' }
+      ],
+      // Weights add to 100. Judges score each criterion 1 to 5 (3 = solid, 5 = outstanding).
+      // Reworked 11 Dec from the "Judging rubric" doc: each hint says what to ask and what a 5 looks like.
+      rubric: [
+        { id: 'useful', name: 'Useful on Monday', weight: 25, hint: 'Who would use it, and for what decision? 5: a named user could open it on Monday and act on it as it is' },
+        { id: 'honest', name: 'Honest with the data', weight: 20, hint: 'Gaps, odd values and small numbers handled openly. 5: says what it cannot show, and claims no effect without a fair comparison' },
+        { id: 'safe', name: 'Safe and respectful by design', weight: 20, hint: 'A person checks or decides, with no verdicts on people or communities, and the team asked a mentor or the Heart Foundation crew about the communities it serves. 5: framed by strengths, designed as if communities own their data, and shaped by Aboriginal health perspectives the team sought during the day' },
+        { id: 'built', name: 'Built and grown together', weight: 15, hint: 'Something that works, in code or a no-code tool, not slides. 5: the whole team shaped and improved it through the day, with help from mentors or specialists' },
+        { id: 'clear', name: 'Clear to a non-technical reader', weight: 10, hint: 'Plain words, labelled charts. 5: a clinic manager gets the point in under a minute' },
+        { id: 'forward', name: 'Ready to carry forward', weight: 10, hint: 'A next step, and people keen to continue. 5: a user to partner with, and a sense of what real data would need' }
+      ],

@@ -1,0 +1,160 @@
+Perth AI
+Hack for Hearts
+Home
+Team
+Help
+Vote
+Q&A
+Challenge
+Timeline
+Venue
+Resources
+
+THE STOPPING ARF CHALLENGE
+
+Make Strep A data easier to see, trust and act on.
+
+Spend the day in a mixed team, using AI to help prevent rheumatic heart disease.
+
+Hack for Hearts
+Saturday 12 December 2026
+Curtin University
+Levels
+Judging
+Rules
+What to hand in
+Timeline →
+
+Strep A (group A streptococcus) causes sore throats and skin sores. Left untreated, repeated infections can lead to acute rheumatic fever (ARF) and then rheumatic heart disease (RHD), a lifelong heart condition. In Australia, RHD falls hardest on Aboriginal and Torres Strait Islander people, especially in remote communities.
+
+New point-of-care tests can give a Strep A result in minutes instead of days. That makes a new kind of data possible: who is being tested, where, how often, and what is found. Used well, that data is an early warning, long before ARF shows up in the notifications.
+
+Your job today: take a synthetic dataset from a fictional Strep A trial (2023 to 2025: clinic visits, tests, treatment, and the point-of-care analyser's own result messages, rolled out community by community) linked to an ARF and RHD register (2010 to 2025), and make it easier for a health service to see, trust and act on.
+
+▶
+The challenge explained · 1:45
+
+Built with the Heart Foundation, The University of Queensland (through the Poche Centre for Indigenous Health, which hosts the SToPPING ARF trial) and CSIRO. The problem space belongs to researchers, clinicians and Aboriginal Community Controlled Health Organisations. Today we build ideas they may choose to use.
+
+THREE LEVELS, IN ORDER
+Start at Bronze, then go further
+
+Every team works on the same synthetic dataset and starts at Bronze. When Bronze works, move on to Silver, then Gold. Gold is open: your own idea, built on what you made. A great Bronze beats a broken Gold.
+
+Work in your own public GitHub repo
+
+Every team works in its own public GitHub repo. Judges look at it, and the projector shows how many commits each team makes through the day (never the address).
+
+One person signs in to GitHub and opens the data repo (Resources has the link).
+Click "Use this template", then "Create a new repository". Name it after your team and make it Public. Your copy starts with all the data.
+In your new repo: Settings, Collaborators, add each teammate's GitHub username.
+Everyone clones it: git clone https://github.com/you/your-team-repo.git (or use GitHub Desktop, or edit in the browser).
+Paste the repo address on your Team tab. Commit and push early and often: little and often shows your progress.
+
+No GitHub account or no git? Make the account at github.com/signup (two minutes), and a mentor will help. A team can also upload files in the browser.
+
+BRONZE
+
+A clear chart or one-page dashboard of Strep A tests, positivity and time to treatment over time, by community or region, with a plain-English read-out a clinic manager could use.
+
+Everyone starts here
+
+SILVER
+
+Show whether point-of-care testing (or one of the modelled programs) made a difference, from time to treatment through to ARF, against communities that did not have it yet. Flag communities going quiet and data that cannot be trusted.
+
+Next, once Bronze works
+
+GOLD
+
+Open. Your own idea, built on what you made at Bronze and Silver. There is no set task.
+
+Once Silver works
+
+JUDGING AND PRIZES
+Two awards, $500 each
+
+The judges walk the booths through the afternoon, talk to each team and score what it has built. Their booth scores decide who presents from 15:15: about nine teams fit, and if there are that many or fewer, every team presents. Each presentation is two minutes, then a minute of questions, and the judges rate it. Judges' Choice is half the booth scores and half the presentation. The winners are announced after the summit's closing keynote. When everything happens is on the timeline.
+
+Judges' Choice
+$500
+
+Plus an opportunity to explore taking the project further, with support.
+
+The judges' pick from the teams that present: half their booth scores, half their presentation ratings.
+
+People's Choice
+$500
+
+The room's vote: during the presentations everyone picks a favourite and a runner-up from the teams presenting (not their own team).
+
+HACK FOR HEARTS
+
+Meet the judges.
+
+From health, science and tech. They walk the booths through the afternoon, so say hello and show them your repo.
+
+Prof Ray Mahoney
+CSIRO
+Alex Jenkins
+WA Data Science Innovation Hub
+Mario D'Orazio
+Heart Foundation
+Dr Sam Donegan
+MLAI
+Lindsey Duncan
+Interfuze
+
+READ BEFORE YOU BUILD
+The ground rules
+Synthetic data only
+
+Every record in the dataset is made up by a script. No real patient, community or trial data is involved, and none should go into any tool today.
+
+Tools for health services, not decisions about people
+
+No diagnosing or triaging patients, and no scoring or ranking of communities. Build things a health service can choose to use.
+
+Data belongs to communities
+
+In real life, Aboriginal and Torres Strait Islander data is governed by the communities it comes from (Indigenous Data Sovereignty, the CARE principles). Design as if that is true, because it is.
+
+Be kind, be inclusive
+
+Follow the Perth AI code of conduct. Mixed teams of all skill levels are the point.
+
+BEFORE 15:00
+What to hand in
+A project name and one line on what it does.
+Who it is for, and what they would do with it.
+Where a person says yes: who checks or approves the output, and when.
+How you used the data: what you trusted, what you threw out, what you would not claim.
+Your team's public GitHub repo. Judges look at what you built and how it grew through the day, so push little and often.
+A demo link, if you have one.
+If you present, a two-minute demo on your own laptop, then a minute of questions. No slides needed: show the thing.
+READY?
+Get the data and the starter kit
+
+The data repo to clone, starter prompts for each tier, what to bring, and the tools that work without a licence.
+
+Go to resources →
+
+IN PARTNERSHIP WITH
+
+The University of Queensland: through the Poche Centre for Indigenous Health, which hosts the SToPPING ARF trial.
+
+WITH SUPPORT FROM
+
+PERTH AI
+Home
+Challenge
+Timeline
+Venue and safety
+Resources
+Event page ↗
+
+Hack for Hearts · AI Disrupt Summit 2026 · Saturday 12 December 2026
+
+Emergency 000 · Curtin Security (08) 9266 4444 · Safety and evacuation
+
+We acknowledge the Whadjuk Noongar people, the Traditional Owners of the land we meet on, and pay our respects to Elders past and present.

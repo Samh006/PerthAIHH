@@ -1,0 +1,86 @@
+Perth AI
+Hack for Hearts
+Home
+Team
+Help
+Vote
+Q&A
+Challenge
+Timeline
+Venue
+Resources
+
+RESOURCES
+
+Everything you need to build
+
+The data, a starter kit, tools that work without a licence, and reading if you want the background.
+
+Before you arrive
+A laptop and an AI subscription. Essential. You will not be able to take part without them.
+Your charger. Power points are scarce, so arrive charged and share the boards at your booth.
+A water bottle.
+
+No health or coding background needed. Mixed teams do best.
+
+The data
+GitHub
+
+The synthetic dataset as CSV files, the analyser's HL7 result messages, and a data dictionary explaining every table and column.
+
+Copy
+CLONE IT
+git clone https://github.com/perth-ai/hack-for-hearts-data.git
+Open the repo ↗
+No git? Download a ZIP
+
+Every record is made up by a script: there are no real people in it. If the wifi struggles, a host has a copy on USB.
+
+The real-world context
+ARF and RHD in Australia (AIHW) ↗
+National figures from the RHD data collection, with data tables
+Australian ARF and RHD guideline (Menzies) ↗
+The clinical guideline and its Key Information summary. Read the opening, not all of it
+Build with AI
+Claude ↗
+Chat, analysis and code
+Claude Code ↗
+An AI coding agent in your terminal
+Prompt pack →
+Starter prompts for each level
+No-code charts and dashboards
+Datawrapper ↗
+Clean charts from a CSV, free
+Flourish ↗
+Interactive charts and stories, free tier
+Looker Studio ↗
+Free dashboards from a spreadsheet
+Background reading
+Preventing rheumatic heart disease (CSIRO) ↗
+Rapid Strep A testing unlocks missed infections (The Kids) ↗
+WA rheumatic heart disease register ↗
+Maiam nayri Wingara principles ↗
+Indigenous Data Sovereignty in Australia
+Indigenous data and the CARE principles (Monash) ↗
+
+Everything in the dataset is synthetic. Do not put real patient, community or personal data into any tool today.
+
+IN PARTNERSHIP WITH
+
+The University of Queensland: through the Poche Centre for Indigenous Health, which hosts the SToPPING ARF trial.
+
+WITH SUPPORT FROM
+
+PERTH AI
+Home
+Challenge
+Timeline
+Venue and safety
+Resources
+Event page ↗
+
+Hack for Hearts · AI Disrupt Summit 2026 · Saturday 12 December 2026
+
+Emergency 000 · Curtin Security (08) 9266 4444 · Safety and evacuation
+
+We acknowledge the Whadjuk Noongar people, the Traditional Owners of the land we meet on, and pay our respects to Elders past and present.

@@ -1,0 +1,68 @@
+Perth AI
+Hack for Hearts
+Home
+Team
+Help
+Vote
+Q&A
+Challenge
+Timeline
+Venue
+Resources
+
+PROMPT PACK
+
+Starter prompts
+
+Paste one into your AI assistant with the data attached, then keep going in your own words. Always check what comes back.
+
+Get to know the data
+Everyone
+Copy
+PROMPT
+I have attached a synthetic dataset from a fictional Strep A trial in remote communities (gas_ tables: participants, visits, tests, treatment, outcomes and point-of-care analyser runs) linked to an ARF and RHD register, plus data_dictionary.csv. Before any analysis: describe each table I attached and its columns, how the tables join (visit_id, participant_id, community_id, patient_id), the date range, and anything that looks wrong or missing (gaps, impossible values, duplicates). Use the data dictionary; do not invent columns. Ask me questions if anything is unclear.
+A first chart a clinic manager can read
+Bronze
+Copy
+PROMPT
+Join gas_tests to gas_visits (on visit_id) and communities (on community_id). Make a chart of the share of first results (result_1) that were "Strep A detected" each month, one line per region, and split lab culture from point-of-care (test_type). Then write three plain-English sentences a clinic manager could read in 30 seconds. Say what the chart cannot tell us. Use percentages with the number of tests beside them so small communities are not over-read.
+One-page dashboard
+Bronze
+Copy
+PROMPT
+Design a one-page dashboard for a remote clinic: tests per week, positivity, time from swab to result (gas_tests.result_turnaround_hours), and the share of positives treated the same day (gas_treatment.days_to_treatment = 0). For each tile, give the calculation, why it matters, and a warning sign to watch for. Then build it in [the tool we are using].
+Did the intervention work?
+Silver
+Copy
+PROMPT
+Communities got point-of-care testing at different times (communities.poct_start_date; blank = never). Compare time to treatment, and ARF that follows a positive test (arf_episodes.preceding_gas_visit_id), before and after for those communities against communities without it yet, over the same months. Account for the wet season. Tell me how confident we can be, what else could explain the change, and what you would need to be more sure. Show your working.
+Sites going quiet
+Silver
+Copy
+PROMPT
+Flag communities where testing drops unusually low compared with their own history and population, and weeks where the data looks unreliable (for example many invalid, indeterminate or aborted analyser runs in gas_poct_runs, or protocol deviations in gas_tests). Explain each rule in one sentence so a non-technical person can check it. List the flags as a table: community, week, rule, value, expected.
+Check your own work
+Everyone
+Copy
+PROMPT
+Act as a careful reviewer from a health service. Look at what we have built and the claims we make. Where are we overclaiming? Where could small numbers mislead? What would a community member find unclear or uncomfortable? Give the top five fixes, most important first.
+
+IN PARTNERSHIP WITH
+
+The University of Queensland: through the Poche Centre for Indigenous Health, which hosts the SToPPING ARF trial.
+
+WITH SUPPORT FROM
+
+PERTH AI
+Home
+Challenge
+Timeline
+Venue and safety
+Resources
+Event page ↗
+
+Hack for Hearts · AI Disrupt Summit 2026 · Saturday 12 December 2026
+
+Emergency 000 · Curtin Security (08) 9266 4444 · Safety and evacuation
+
+We acknowledge the Whadjuk Noongar people, the Traditional Owners of the land we meet on, and pay our respects to Elders past and present.
