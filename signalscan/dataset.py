@@ -57,7 +57,10 @@ class Dataset:
             df = pd.read_csv(path, low_memory=False)
             if self.parse_dates:
                 for col in df.columns:
-                    if any(h in col for h in DATE_HINTS) and df[col].dtype == object:
+                    # pandas 3 reads text as the "str" dtype, not object, so
+                    # checking `dtype == object` alone silently skips parsing
+                    is_text = df[col].dtype == object or pd.api.types.is_string_dtype(df[col])
+                    if any(h in col for h in DATE_HINTS) and is_text:
                         parsed = pd.to_datetime(df[col], errors="coerce", format="mixed")
                         if parsed.notna().sum() >= df[col].notna().sum() * 0.9:
                             df[col] = parsed

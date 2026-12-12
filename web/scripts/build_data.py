@@ -81,7 +81,7 @@ def main() -> int:
     unresolved = vt[~vt["resolved"]]
 
     summary = {
-        "generated": pd.Timestamp.utcnow().strftime("%Y-%m-%d"),
+        "generated": pd.Timestamp.now("UTC").strftime("%Y-%m-%d"),
         "tests": int(len(vt)),
         "visits": int(ds["gas_visits"].shape[0]),
         "participants": int(ds["gas_participants"].shape[0]),
@@ -136,13 +136,24 @@ def main() -> int:
     vt2 = vt.copy()
     vt2["ym"] = vt2["visit_date"].dt.to_period("M").astype(str)
     partial = vt2["ym"].max()
-    cm = (vt2[vt2["ym"] != partial]
-          .groupby(["community_id", "ym"], observed=True)
-          .size().rename("n").reset_index())
+    active = (vt2.groupby(["community_id", "ym"], observed=True)
+              .size().rename("n").reset_index())
+    # A month with no tests at all is the quietest month there is, but a
+    # groupby only returns months that have rows. Fill every month between a
+    # community's first and last active month with zeros, or the rule can
+    # never see a silent month (C005 had none for four months running).
+    all_months = sorted(m for m in vt2["ym"].unique() if m != partial)
+    span_rows = []
+    for cid, chunk in active.groupby("community_id", observed=True):
+        lo, hi = chunk["ym"].min(), chunk["ym"].max()
+        counts = dict(zip(chunk["ym"], chunk["n"]))
+        span_rows += [(cid, m, int(counts.get(m, 0))) for m in all_months if lo <= m <= hi]
+    cm = pd.DataFrame(span_rows, columns=["community_id", "ym", "n"])
     cm["season"] = np.where(cm["ym"].str[5:7].isin(WET), "wet", "dry")
+    n_active = active.groupby("community_id", observed=True)["ym"].nunique()
     quiet: dict[str, int] = {}
     for cid, chunk in cm.groupby("community_id", observed=True):
-        if chunk["ym"].nunique() < 6:
+        if n_active.get(cid, 0) < 6:
             continue
         hits = 0
         for _, sc in chunk.groupby("season", observed=True):
