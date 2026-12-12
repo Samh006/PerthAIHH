@@ -493,3 +493,17 @@ summary:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* Sign-off: nothing leaves the page until a named person approves it. */
+.signoff {
+  display: flex; flex-direction: column; gap: 7px;
+  border: 1px solid var(--ring); border-left: 3px solid var(--series-1);
+  background: var(--plane); border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 11px 14px;
+}
+.signoffinput {
+  font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 7px;
+  border: 1px solid var(--ring); background: var(--surface-1); color: var(--text-1);
+  min-width: 170px;
+}
+.signoffmark { color: var(--good); font-weight: 700; }

@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useMemo, useState } from "react";
 import type { OpenLoop } from "@/lib/data";
+import Signoff from "@/components/Signoff";
 
 /** The clinic nurse's list: positive results with no treatment recorded, for
  *  one community at a time, oldest first. Communities are offered A to Z and
@@ -73,6 +74,14 @@ export default function OpenLoops({ loops, expected }: { loops: OpenLoop[]; expe
           </TableBody>
         </Table>
       </div>
+      <Signoff
+        subject={community}
+        what="list"
+        lines={rows.map((l) =>
+          `${l.visit}  ${String(l.date)}  ${l.path}  referred: ${l.referred ? "yes" : "no"}` +
+          `  follow-up: ${l.followedUp ? "done" : "NOT DONE"}`)}
+      />
+
       <p className="small muted">
         Synthetic records. In real use this list stays inside the clinic: it goes to
         a named nurse, who decides what to do. It predicts nothing about anyone and
