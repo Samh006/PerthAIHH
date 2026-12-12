@@ -1,3 +1,6 @@
+import { Alert } from "@/components/ui/alert";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 import { BarList, Forest, Scatter } from "@/components/Charts";
 import { Tile } from "@/components/Kpi";
 import OpenLoops from "@/components/OpenLoops";
@@ -46,7 +49,7 @@ export default function LoopPage() {
               label="Same: treated the same day vs 1 to 7 days later. No difference." />
       </section>
 
-      <section className="card stack" style={{ gap: 16 }}>
+      <Card className="card stack" style={{ gap: 16 }}>
         <div>
           <h2>Where people fall out</h2>
           <p className="small muted">
@@ -89,9 +92,9 @@ export default function LoopPage() {
             five communities that never had one stay where they were over the same years.
           </p>
         </div>
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 16 }}>
+      <Card className="card stack" style={{ gap: 16 }}>
         <div>
           <h2>What goes with rheumatic fever afterwards</h2>
           <p className="small muted">
@@ -120,7 +123,7 @@ export default function LoopPage() {
             ]} />
           </div>
         ))}
-        <div className="callout warn">
+        <Alert className="callout warn">
           <strong>Small numbers, said out loud.</strong>
           <p className="small">
             The untreated group is {treat.a.n} people with {treat.a.k} episodes, and this was
@@ -129,10 +132,10 @@ export default function LoopPage() {
             treatment starts makes no difference here, and the analyser does not cut
             rheumatic fever directly. Its value runs through the people it stops us losing.
           </p>
-        </div>
-      </section>
+        </Alert>
+      </Card>
 
-      <section className="card stack" style={{ gap: 16, borderLeft: "3px solid var(--critical)" }}>
+      <Card className="card stack" style={{ gap: 16, borderLeft: "3px solid var(--critical)" }}>
         <div>
           <h2>Tempting, and false</h2>
           <p className="small muted">
@@ -146,21 +149,21 @@ export default function LoopPage() {
               <Verdict v="trap" />
             </div>
             <div className="tablewrap">
-              <table>
-                <thead>
-                  <tr><th>Rheumatic fever measured</th><th className="num">Raw link</th>
-                      <th className="num">Once testing volume is removed</th></tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow><TableHead>Rheumatic fever measured</TableHead><TableHead className="num">Raw link</TableHead>
+                      <TableHead className="num">Once testing volume is removed</TableHead></TableRow>
+                </TableHeader>
+                <TableBody>
                   {cascade.predictsArf.map((l) => (
-                    <tr key={l.lag}>
-                      <td>{l.lag === 0 ? "same month" : `${Math.abs(l.lag)} month${Math.abs(l.lag) > 1 ? "s" : ""} ${l.lag < 0 ? "before" : "after"}`}</td>
-                      <td className="num">{r2(l.raw)}</td>
-                      <td className="num"><strong>{r2(l.beyondVolume)}</strong></td>
-                    </tr>
+                    <TableRow key={l.lag}>
+                      <TableCell>{l.lag === 0 ? "same month" : `${Math.abs(l.lag)} month${Math.abs(l.lag) > 1 ? "s" : ""} ${l.lag < 0 ? "before" : "after"}`}</TableCell>
+                      <TableCell className="num">{r2(l.raw)}</TableCell>
+                      <TableCell className="num"><strong>{r2(l.beyondVolume)}</strong></TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
             <p className="small">
               Positives track rheumatic fever because both track how much testing
@@ -205,9 +208,9 @@ export default function LoopPage() {
             </p>
           </div>
         </div>
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 14 }}>
+      <Card className="card stack" style={{ gap: 14 }}>
         <div>
           <h2>What we can predict, and what we can&rsquo;t</h2>
           <p className="small muted">
@@ -227,7 +230,7 @@ export default function LoopPage() {
 
         <Forecast f={cascade.forecast} />
         <div className="grid2">
-          <div className="callout good">
+          <Alert className="callout good">
             <div className="row" style={{ gap: 10 }}><strong>Workload: yes</strong><Verdict v="signal" /></div>
             <p className="small">
               The wet season brings about 1.4 times the tests, nearly the same every year.
@@ -236,8 +239,8 @@ export default function LoopPage() {
               out of cartridges would be back on the lab pathway, where nearly twice as many
               positives go untreated.
             </p>
-          </div>
-          <div className="callout">
+          </Alert>
+          <Alert className="callout">
             <div className="row" style={{ gap: 10 }}><strong>Infection, outbreaks, rain: no</strong><Verdict v="noise" /></div>
             <p className="small">
               Rain changes how many people come in, not how many have Strep A. Positivity
@@ -246,11 +249,11 @@ export default function LoopPage() {
               nothing for rainfall data to add. The communities here are invented, so
               joining real weather would test the data generator, not the world.
             </p>
-          </div>
+          </Alert>
         </div>
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 14 }}>
+      <Card className="card stack" style={{ gap: 14 }}>
         <div>
           <h2>Conditions at home</h2>
           <p className="small muted">
@@ -284,10 +287,10 @@ export default function LoopPage() {
           home is not in this data. That&rsquo;s a gap for real, community-governed data to
           close, not a model to fit.
         </p>
-      </section>
+      </Card>
 
 
-      <section className="card stack" style={{ gap: 14 }}>
+      <Card className="card stack" style={{ gap: 14 }}>
         <div>
           <h2>Why we will not draw a hotspot map</h2>
           <p className="small muted">
@@ -320,9 +323,9 @@ export default function LoopPage() {
           to say no more varied than chance alone produces. Ranking communities is barred
           by the ground rules in any case.
         </p>
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 14 }}>
+      <Card className="card stack" style={{ gap: 14 }}>
         <div>
           <h2>The nurse&rsquo;s list</h2>
           <p className="small muted">
@@ -331,9 +334,9 @@ export default function LoopPage() {
           </p>
         </div>
         <OpenLoops loops={cascade.openLoops} expected={cascade.forecast.expected} />
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 12 }}>
+      <Card className="card stack" style={{ gap: 12 }}>
         <h2>Where we would take it: close the loop live, on the analyser&rsquo;s own feed</h2>
         <ol className="small" style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
           <li>
@@ -370,7 +373,7 @@ export default function LoopPage() {
           to the register coordinator who already manages their care? And who in a
           community should decide when environmental health is brought in?
         </p>
-      </section>
+      </Card>
     </div>
   );
 }

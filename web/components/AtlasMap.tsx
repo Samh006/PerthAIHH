@@ -1,5 +1,9 @@
 "use client";
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import { MAP_METRICS, type Community, type MapMetric } from "@/lib/data";
@@ -225,34 +229,30 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
       <div className="row spread">
         <div className="row" style={{ gap: 10 }}>
           <label className="small muted" htmlFor="metric">Colour by</label>
-          <select
-            id="metric"
-            value={metricId}
-            onChange={(e) => setMetricId(e.target.value)}
-            style={{
-              font: "inherit", fontSize: 13.5, padding: "6px 10px",
-              borderRadius: 7, border: "1px solid var(--ring)",
-              background: "var(--surface-1)", color: "var(--text-1)",
-            }}
-          >
-            {MAP_METRICS.map((m) => (
-              <option key={m.id} value={m.id}>{m.label}</option>
-            ))}
-          </select>
-          <div className="seg" role="group" aria-label="Map style">
-            <button onClick={() => setMode("circles")} aria-pressed={mode === "circles"}>
-              Communities
-            </button>
-            <button onClick={() => setMode("heat")} aria-pressed={mode === "heat"}
-                    disabled={!hasHeat}
-                    title={hasHeat ? undefined : "The heatmap plugin did not load"}>
-              Heatmap
-            </button>
-          </div>
+          <Select value={metricId} onValueChange={setMetricId}>
+            <SelectTrigger id="metric" className="w-[300px]">
+              <SelectValue placeholder="Choose a measure" />
+            </SelectTrigger>
+            <SelectContent>
+              {MAP_METRICS.map((m) => (
+                <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Tabs value={mode} onValueChange={(v) => setMode(v as "circles" | "heat")}>
+            <TabsList aria-label="Map style">
+              <TabsTrigger value="circles">Communities</TabsTrigger>
+              {/* stays disabled, and says why, when the heat plugin is absent */}
+              <TabsTrigger value="heat" disabled={!hasHeat}
+                           title={hasHeat ? undefined : "The heatmap plugin did not load"}>
+                Heatmap
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
-        <button className="linkbtn" onClick={() => setShowTable((s) => !s)}>
+        <Button variant="ghost" size="sm" onClick={() => setShowTable((s) => !s)}>
           {showTable ? "Hide the numbers" : "Show the numbers"}
-        </button>
+        </Button>
       </div>
 
       <p className="small muted">{metric.help}</p>
@@ -310,37 +310,37 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
 
       {showTable && (
         <div className="tablewrap" style={{ maxHeight: 420, overflowY: "auto" }}>
-          <table>
+          <Table>
             <caption className="small muted" style={{ captionSide: "top", padding: "8px 12px", textAlign: "left" }}>
               Every community, A to Z, showing {metric.label.toLowerCase()}. This
               table is the accessible equivalent of the map. It is deliberately not
               sorted by value, because that would rank communities.
             </caption>
-            <thead>
-              <tr>
-                <th>Community</th><th>Region</th><th>Remoteness</th>
-                <th className="num">{metric.label}</th>
-                <th className="num">Tests</th><th className="num">Positive</th>
-                <th>Analyser since</th>
-              </tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Community</TableHead><TableHead>Region</TableHead><TableHead>Remoteness</TableHead>
+                <TableHead className="num">{metric.label}</TableHead>
+                <TableHead className="num">Tests</TableHead><TableHead className="num">Positive</TableHead>
+                <TableHead>Analyser since</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {sorted.map((c) => {
                 const v = metric.get(c);
                 return (
-                  <tr key={c.id}>
-                    <td>{c.name}</td>
-                    <td>{c.region}</td>
-                    <td>{c.remoteness}</td>
-                    <td className="num"><strong>{Number.isFinite(v) ? metric.fmt(v as number) : "—"}</strong></td>
-                    <td className="num">{n(c.tests)}</td>
-                    <td className="num">{n(c.positives)}</td>
-                    <td>{c.poctStart ?? <span className="muted">not yet</span>}</td>
-                  </tr>
+                  <TableRow key={c.id}>
+                    <TableCell>{c.name}</TableCell>
+                    <TableCell>{c.region}</TableCell>
+                    <TableCell>{c.remoteness}</TableCell>
+                    <TableCell className="num"><strong>{Number.isFinite(v) ? metric.fmt(v as number) : "—"}</strong></TableCell>
+                    <TableCell className="num">{n(c.tests)}</TableCell>
+                    <TableCell className="num">{n(c.positives)}</TableCell>
+                    <TableCell>{c.poctStart ?? <span className="muted">not yet</span>}</TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

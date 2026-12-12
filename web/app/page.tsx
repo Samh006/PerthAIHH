@@ -1,3 +1,5 @@
+import { Alert } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
 import AtlasMap from "@/components/AtlasMap";
 import { Tile } from "@/components/Kpi";
 import { communities, regions, summary } from "@/lib/data";
@@ -42,7 +44,7 @@ export default function MapPage() {
               label="Of all tests found Strep A" />
       </section>
 
-      <section className="card stack" style={{ gap: 16 }}>
+      <Card className="card stack" style={{ gap: 16 }}>
         <div className="row spread">
           <h2>The map</h2>
           <span className="small muted">
@@ -50,10 +52,10 @@ export default function MapPage() {
           </span>
         </div>
         <AtlasMap communities={communities} />
-      </section>
+      </Card>
 
       <section className="grid2">
-        <div className="card stack" style={{ gap: 10 }}>
+        <Card  className="card stack" style={{ gap: 10 }}>
           <h3>How to read it</h3>
           <p className="small">
             Darker and larger means more. Because testing effort varies, a dark
@@ -66,8 +68,8 @@ export default function MapPage() {
             Reading all three together is the honest way to use this map. No single
             layer tells you where the disease burden is.
           </p>
-        </div>
-        <div className="card stack" style={{ gap: 10 }}>
+        </Card>
+        <Card  className="card stack" style={{ gap: 10 }}>
           <h3>What it cannot tell you</h3>
           <ul className="small" style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
             <li>
@@ -84,13 +86,13 @@ export default function MapPage() {
               or little reach, and this data cannot separate the two.
             </li>
           </ul>
-        </div>
+        </Card>
       </section>
 
-      <section className="card stack" style={{ gap: 12 }}>
+      <Card className="card stack" style={{ gap: 12 }}>
         <h2>Two things worth a phone call</h2>
         <div className="grid2">
-          <div className="callout">
+          <Alert className="callout">
             <h3>{n(untreated)} positive results with no treatment recorded</h3>
             <p className="small">
               Spread across {communities.filter((c) => c.untreatedPositives > 0).length}{" "}
@@ -99,8 +101,8 @@ export default function MapPage() {
               they are. This is a follow-up list for a clinic nurse to work through,
               not a prediction about anybody.
             </p>
-          </div>
-          <div className="callout warn">
+          </Alert>
+          <Alert className="callout warn">
             <h3>{quiet} communities have quiet months in their testing</h3>
             <p className="small">
               Months where a community recorded 40% or less of its usual volume{" "}
@@ -113,9 +115,9 @@ export default function MapPage() {
               A quiet month means worth asking why: staff leave, a broken analyser,
               a wet-season road. It does not mean anything is wrong.
             </p>
-          </div>
+          </Alert>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

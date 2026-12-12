@@ -1,5 +1,6 @@
 "use client";
 
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState } from "react";
 import { BarList } from "./Charts";
 
@@ -42,14 +43,12 @@ export default function Forecast({ f }: { f: F }) {
   return (
     <div className="stack" style={{ gap: 12 }}>
       <div className="row spread" style={{ alignItems: "center", gap: 12 }}>
-        <div className="seg" role="group" aria-label="What is being forecast">
-          <button onClick={() => setWhat("tests")} aria-pressed={tests}>
-            Tests &mdash; workload
-          </button>
-          <button onClick={() => setWhat("positives")} aria-pressed={!tests}>
-            Positives &mdash; infection
-          </button>
-        </div>
+        <Tabs value={what} onValueChange={(v) => setWhat(v as "tests" | "positives")}>
+          <TabsList aria-label="What is being forecast">
+            <TabsTrigger value="tests">Tests &mdash; workload</TabsTrigger>
+            <TabsTrigger value="positives">Positives &mdash; infection</TabsTrigger>
+          </TabsList>
+        </Tabs>
         <span className="small muted">
           {f.n.toLocaleString()} clinic-months backtested
         </span>

@@ -1,3 +1,43 @@
+@import "tailwindcss";
+
+/* shadcn/ui reads Tailwind's --color-* namespace. Every one of these points at
+   a token from the validated palette below rather than shadcn's defaults, so
+   the components inherit the colours that were checked for colour-vision
+   separation and contrast - and follow dark mode for free, because the tokens
+   they reference are the ones that flip.
+
+   Note --ring: ours is a hairline border colour and predates shadcn's, which is
+   a focus ring. They do not collide because shadcn's lives in the --color-*
+   namespace. */
+@theme inline {
+  --color-background: var(--surface-1);
+  --color-foreground: var(--text-1);
+  --color-card: var(--surface-1);
+  --color-card-foreground: var(--text-1);
+  --color-popover: var(--surface-1);
+  --color-popover-foreground: var(--text-1);
+  --color-primary: var(--series-1);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--plane);
+  --color-secondary-foreground: var(--text-1);
+  --color-muted: var(--plane);
+  --color-muted-foreground: var(--text-2);
+  --color-accent: var(--plane);
+  --color-accent-foreground: var(--text-1);
+  --color-destructive: var(--critical);
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--grid);
+  --color-input: var(--grid);
+  --color-ring: var(--series-1);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --font-sans: var(--sans);
+}
+
 /* Palette: validated reference instance from the dataviz skill.
    Sequential blue carries magnitude on the map; status colours carry verdicts
    and always ship with an icon and a label, never colour alone. */
@@ -164,12 +204,19 @@ p { margin: 0; max-width: 72ch; }
   :root:not([data-theme="light"]) .pill-trap,
   :root:not([data-theme="light"]) .pill-confounded { color: #ef9d94; background: #2d1a18; border-color: #58302c; }
   :root:not([data-theme="light"]) .pill-structural { color: #5fc3c7; background: #13282a; border-color: #255055; }
+  :root:not([data-theme="light"]) .pill-noise,
+  :root:not([data-theme="light"]) .pill-underpowered { color: #96b0b3; background: #172122; border-color: #2d3a3c; }
 }
 :root[data-theme="dark"] .pill-signal { color: #79cf9b; background: #15291e; border-color: #244f33; }
 :root[data-theme="dark"] .pill-trivial { color: #e3b562; background: #2b2213; border-color: #4e3f1d; }
 :root[data-theme="dark"] .pill-trap,
 :root[data-theme="dark"] .pill-confounded { color: #ef9d94; background: #2d1a18; border-color: #58302c; }
 :root[data-theme="dark"] .pill-structural { color: #5fc3c7; background: #13282a; border-color: #255055; }
+/* noise and underpowered had no dark step, so they kept a light-mode ink on a
+   near-black plane: 3.70:1, under the 4.5 floor. These land at 7.17:1, in the
+   same band as the other dark pills. Pre-existing, found by measuring. */
+:root[data-theme="dark"] .pill-noise,
+:root[data-theme="dark"] .pill-underpowered { color: #96b0b3; background: #172122; border-color: #2d3a3c; }
 
 /* ---- tables ---- */
 .tablewrap { overflow-x: auto; border: 1px solid var(--ring); border-radius: var(--radius); background: var(--surface-1); }
@@ -219,7 +266,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .rampaxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 
 /* ---- chart bits ---- */
-.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* Direct child only. As a descendant selector this also caught the icons
+   inside shadcn controls that now live in .chart (the accordion chevron),
+   stretching a 24px chevron to the full card width - our stylesheet is
+   unlayered, so it beat Tailwind's size-4 on the icon. */
+.chart > svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart text { font-family: var(--sans); }
 .barlabel { font-size: 11.5px; fill: var(--text-2); font-variant-numeric: tabular-nums; }
 .axistick { font-size: 11px; fill: var(--text-2); font-variant-numeric: tabular-nums; }

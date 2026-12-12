@@ -1,3 +1,5 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 import { Verdict, VerdictKey } from "@/components/Verdict";
 import { categories } from "@/lib/data";
 
@@ -45,47 +47,47 @@ export default function CataloguePage() {
         </p>
       </section>
 
-      <section className="card stack" style={{ gap: 10 }}>
+      <Card className="card stack" style={{ gap: 10 }}>
         <h3>What the verdicts mean</h3>
         <VerdictKey />
-      </section>
+      </Card>
 
       {byTheme.map((g) => (
-        <section key={g.theme} className="card stack" style={{ gap: 12 }}>
+        <Card key={g.theme}  className="card stack" style={{ gap: 12 }}>
           <div className="row spread">
             <h2>{g.theme}</h2>
             <span className="small muted">{g.cols.length} columns</span>
           </div>
           <p className="small muted">{BLURB[g.theme]}</p>
           <div className="tablewrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Table</th><th>Column</th><th>What it is</th>
-                  <th className="num">Blank</th><th>Verdict</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Table</TableHead><TableHead>Column</TableHead><TableHead>What it is</TableHead>
+                  <TableHead className="num">Blank</TableHead><TableHead>Verdict</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {g.cols.map((c) => (
-                  <tr key={`${c.table}.${c.column}`}>
-                    <td className="muted small">{c.table}</td>
-                    <td><code style={{ fontSize: 12.5 }}>{c.column}</code></td>
-                    <td>
+                  <TableRow key={`${c.table}.${c.column}`}>
+                    <TableCell className="muted small">{c.table}</TableCell>
+                    <TableCell><code style={{ fontSize: 12.5 }}>{c.column}</code></TableCell>
+                    <TableCell>
                       {c.description}
                       {c.allowed && (
                         <div className="small muted" style={{ marginTop: 2 }}>
                           {c.allowed.length > 90 ? `${c.allowed.slice(0, 90)}…` : c.allowed}
                         </div>
                       )}
-                    </td>
-                    <td className="num">{c.blankPct ? `${c.blankPct}%` : "—"}</td>
-                    <td>{c.verdict ? <Verdict v={c.verdict} /> : <span className="muted small">—</span>}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="num">{c.blankPct ? `${c.blankPct}%` : "—"}</TableCell>
+                    <TableCell>{c.verdict ? <Verdict v={c.verdict} /> : <span className="muted small">—</span>}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        </section>
+        </Card>
       ))}
     </div>
   );

@@ -1,3 +1,5 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 import { BarList } from "@/components/Charts";
 import { Verdict, VerdictKey } from "@/components/Verdict";
 import { audit, benchmarks, reliability } from "@/lib/data";
@@ -50,16 +52,16 @@ export default function AuditPage() {
         </div>
       </section>
 
-      <section className="card stack" style={{ gap: 10 }}>
+      <Card className="card stack" style={{ gap: 10 }}>
         <h3>What the verdicts mean</h3>
         <VerdictKey />
-      </section>
+      </Card>
 
       {GROUPS.map((g) => {
         const items = f.filter((x) => g.verdicts.includes(x.verdict));
         if (!items.length) return null;
         return (
-          <section key={g.title} className="card stack" style={{ gap: 12 }}>
+          <Card key={g.title}  className="card stack" style={{ gap: 12 }}>
             <div className="row spread">
               <h2>{g.title}</h2>
               <span className="small muted">{items.length} findings</span>
@@ -89,12 +91,12 @@ export default function AuditPage() {
                 </div>
               ))}
             </div>
-          </section>
+          </Card>
         );
       })}
 
 
-      <section className="card stack" style={{ gap: 14 }}>
+      <Card className="card stack" style={{ gap: 14 }}>
         <div>
           <h2>Measured here, published elsewhere</h2>
           <p className="small muted">
@@ -141,9 +143,9 @@ export default function AuditPage() {
             );
           })}
         </div>
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 12, borderLeft: "3px solid var(--warning)" }}>
+      <Card className="card stack" style={{ gap: 12, borderLeft: "3px solid var(--warning)" }}>
         <div>
           <h3>What we deliberately do not compare against</h3>
           <p className="small muted">
@@ -153,21 +155,21 @@ export default function AuditPage() {
           </p>
         </div>
         <div className="tablewrap">
-          <table>
-            <thead><tr><th>Not used</th><th>Why</th></tr></thead>
-            <tbody>
+          <Table>
+            <TableHeader><TableRow><TableHead>Not used</TableHead><TableHead>Why</TableHead></TableRow></TableHeader>
+            <TableBody>
               {benchmarks.notCompared.map((x) => (
-                <tr key={x.what}>
-                  <td style={{ whiteSpace: "nowrap" }}>{x.what}</td>
-                  <td>{x.why}</td>
-                </tr>
+                <TableRow key={x.what}>
+                  <TableCell style={{ whiteSpace: "nowrap" }}>{x.what}</TableCell>
+                  <TableCell>{x.why}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 14 }}>
+      <Card className="card stack" style={{ gap: 14 }}>
         <div>
           <h2>The clearest example: the analyser league table</h2>
           <p className="small muted">
@@ -177,33 +179,33 @@ export default function AuditPage() {
           </p>
         </div>
         <div className="tablewrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Grouped by</th><th className="num">Groups</th>
-                <th className="num">Spread seen</th><th className="num">Expected by chance</th>
-                <th className="num">p</th><th>Worst single group</th><th>Verdict</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Grouped by</TableHead><TableHead className="num">Groups</TableHead>
+                <TableHead className="num">Spread seen</TableHead><TableHead className="num">Expected by chance</TableHead>
+                <TableHead className="num">p</TableHead><TableHead>Worst single group</TableHead><TableHead>Verdict</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {reliability.tests.map((t) => (
-                <tr key={t.field}>
-                  <td><code style={{ fontSize: 12.5 }}>{t.field}</code></td>
-                  <td className="num">{t.groups}</td>
-                  <td className="num">{t.dispersion}</td>
-                  <td className="num">{t.expected}</td>
-                  <td className="num">{t.p}</td>
-                  <td className="small">
+                <TableRow key={t.field}>
+                  <TableCell><code style={{ fontSize: 12.5 }}>{t.field}</code></TableCell>
+                  <TableCell className="num">{t.groups}</TableCell>
+                  <TableCell className="num">{t.dispersion}</TableCell>
+                  <TableCell className="num">{t.expected}</TableCell>
+                  <TableCell className="num">{t.p}</TableCell>
+                  <TableCell className="small">
                     {t.worst}
                     <div className="muted">
                       p {t.worstPraw} alone, {t.worstPadj} corrected
                     </div>
-                  </td>
-                  <td><Verdict v={t.verdict} /></td>
-                </tr>
+                  </TableCell>
+                  <TableCell><Verdict v={t.verdict} /></TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <p className="small">
           Read the last two columns together. The worst analyser looks convincing on
@@ -227,9 +229,9 @@ export default function AuditPage() {
           result, which is the thing worth chasing — but not by device, clinic or
           month, because none of those groupings explains it.
         </p>
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 10 }}>
+      <Card className="card stack" style={{ gap: 10 }}>
         <h3>How this was produced</h3>
         <p className="small">
           Every verdict comes from <code>signalscan</code>, a small audit framework
@@ -243,7 +245,7 @@ export default function AuditPage() {
         <p className="small muted">
           Run it yourself: <code>python -m signalscan data</code>
         </p>
-      </section>
+      </Card>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 import { BarList, Dumbbell } from "@/components/Charts";
 import { Verdict } from "@/components/Verdict";
 import { symptoms } from "@/lib/data";
@@ -30,7 +32,7 @@ export default function PresentationPage() {
         </p>
       </section>
 
-      <section className="card stack" style={{ gap: 14, borderLeft: "3px solid var(--critical)" }}>
+      <Card className="card stack" style={{ gap: 14, borderLeft: "3px solid var(--critical)" }}>
         <div className="row" style={{ gap: 10 }}>
           <h2>Read this before the charts</h2>
           <Verdict v="confounded" />
@@ -58,9 +60,9 @@ export default function PresentationPage() {
           within syndrome. Anyone shipping the raw number would be telling clinicians that
           a sore throat makes Strep A less likely, which is the opposite of useful.
         </p>
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 16 }}>
+      <Card className="card stack" style={{ gap: 16 }}>
         <div>
           <h2>Every presenting feature, raw and adjusted</h2>
           <p className="small muted">
@@ -77,46 +79,46 @@ export default function PresentationPage() {
           fmt={{ decimals: 1, suffix: "pp", sign: true }}
         />
         <div className="tablewrap">
-          <table>
+          <Table>
             <caption className="small muted" style={{ captionSide: "top", padding: "8px 12px", textAlign: "left" }}>
               The same numbers, with sample sizes and significance.
             </caption>
-            <thead>
-              <tr>
-                <th>Presenting feature</th>
-                <th className="num">Visits</th>
-                <th className="num">Positive with</th>
-                <th className="num">Positive without</th>
-                <th className="num">Raw</th>
-                <th className="num">Adjusted</th>
-                <th className="num">q</th>
-                <th>Verdict</th>
-              </tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Presenting feature</TableHead>
+                <TableHead className="num">Visits</TableHead>
+                <TableHead className="num">Positive with</TableHead>
+                <TableHead className="num">Positive without</TableHead>
+                <TableHead className="num">Raw</TableHead>
+                <TableHead className="num">Adjusted</TableHead>
+                <TableHead className="num">q</TableHead>
+                <TableHead>Verdict</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {s.map((x) => (
-                <tr key={x.name}>
-                  <td>{x.name}</td>
-                  <td className="num">{n(x.withN)}</td>
-                  <td className="num">{x.withPositivity}%</td>
-                  <td className="num">{x.withoutPositivity}%</td>
-                  <td className="num">{pp(x.diff)}</td>
-                  <td className="num"><strong>{pp(x.adjDiff)}</strong></td>
-                  <td className="num">{pval(x.q)}</td>
-                  <td><Verdict v={x.verdict} /></td>
-                </tr>
+                <TableRow key={x.name}>
+                  <TableCell>{x.name}</TableCell>
+                  <TableCell className="num">{n(x.withN)}</TableCell>
+                  <TableCell className="num">{x.withPositivity}%</TableCell>
+                  <TableCell className="num">{x.withoutPositivity}%</TableCell>
+                  <TableCell className="num">{pp(x.diff)}</TableCell>
+                  <TableCell className="num"><strong>{pp(x.adjDiff)}</strong></TableCell>
+                  <TableCell className="num">{pval(x.q)}</TableCell>
+                  <TableCell><Verdict v={x.verdict} /></TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <p className="small muted">
           q is a false-discovery-adjusted p-value: seven features were tested, and
           the adjustment accounts for that.
         </p>
-      </section>
+      </Card>
 
       <section className="grid2">
-        <div className="card stack" style={{ gap: 12 }}>
+        <Card  className="card stack" style={{ gap: 12 }}>
           <h3>What the visit type tells you</h3>
           <p className="small muted">
             This is the one presentation fact that holds up, and it is the strongest
@@ -134,9 +136,9 @@ export default function PresentationPage() {
             Skin sore visits are far more likely to find Strep A than throat visits.
             Where someone is looking matters more than any symptom they report.
           </p>
-        </div>
+        </Card>
 
-        <div className="card stack" style={{ gap: 12 }}>
+        <Card  className="card stack" style={{ gap: 12 }}>
           <h3>Number of skin sores</h3>
           <p className="small muted">
             More sores does not mean more likely positive. The line is flat.
@@ -156,10 +158,10 @@ export default function PresentationPage() {
               46% to 49% across every band — no gradient to use.
             </span>
           </div>
-        </div>
+        </Card>
       </section>
 
-      <section className="card stack" style={{ gap: 12 }}>
+      <Card className="card stack" style={{ gap: 12 }}>
         <h3>How people reached a test</h3>
         <p className="small muted">
           Positivity barely moves by route, which is reassuring: outreach and
@@ -174,9 +176,9 @@ export default function PresentationPage() {
           fmt={{ decimals: 1, suffix: "%" }}
           max={60}
         />
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 10, borderLeft: "3px solid var(--warning)" }}>
+      <Card className="card stack" style={{ gap: 10, borderLeft: "3px solid var(--warning)" }}>
         <h3>This page is not a diagnostic aid</h3>
         <p className="small">
           Nothing here decides whether a person has Strep A, and none of it should
@@ -186,7 +188,7 @@ export default function PresentationPage() {
           this dataset — and that, once you compare like with like,{" "}
           <strong>almost none of them do</strong>.
         </p>
-      </section>
+      </Card>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useMemo, useState } from "react";
 import type { OpenLoop } from "@/lib/data";
 
@@ -22,15 +24,14 @@ export default function OpenLoops({ loops, expected }: { loops: OpenLoop[]; expe
     <div className="stack" style={{ gap: 12 }}>
       <div className="row" style={{ gap: 10 }}>
         <label className="small muted" htmlFor="loop-community">Clinic</label>
-        <select id="loop-community" value={community}
-                onChange={(e) => setCommunity(e.target.value)}
-                style={{
-                  font: "inherit", fontSize: 13.5, padding: "6px 10px", borderRadius: 7,
-                  border: "1px solid var(--ring)", background: "var(--surface-1)",
-                  color: "var(--text-1)",
-                }}>
-          {names.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
+        <Select value={community} onValueChange={setCommunity}>
+          <SelectTrigger id="loop-community" className="w-[260px]">
+            <SelectValue placeholder="Choose a clinic" />
+          </SelectTrigger>
+          <SelectContent>
+            {names.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+          </SelectContent>
+        </Select>
         <span className="small muted">
           {rows.length} positive {rows.length === 1 ? "result" : "results"} with no treatment recorded
         </span>
@@ -48,25 +49,25 @@ export default function OpenLoops({ loops, expected }: { loops: OpenLoop[]; expe
         </p>
       )}
       <div className="tablewrap" style={{ maxHeight: 300, overflowY: "auto" }}>
-        <table>
-          <thead>
-            <tr>
-              <th>Visit</th><th>Date</th><th>Tested by</th>
-              <th>Referred</th><th>Follow-up done</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Visit</TableHead><TableHead>Date</TableHead><TableHead>Tested by</TableHead>
+              <TableHead>Referred</TableHead><TableHead>Follow-up done</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((l) => (
-              <tr key={l.visit}>
-                <td style={{ fontVariantNumeric: "tabular-nums" }}>{l.visit}</td>
-                <td style={{ fontVariantNumeric: "tabular-nums" }}>{String(l.date)}</td>
-                <td>{l.path}</td>
-                <td>{l.referred ? "Yes" : "No"}</td>
-                <td>{l.followedUp ? "Yes" : <strong>No</strong>}</td>
-              </tr>
+              <TableRow key={l.visit}>
+                <TableCell style={{ fontVariantNumeric: "tabular-nums" }}>{l.visit}</TableCell>
+                <TableCell style={{ fontVariantNumeric: "tabular-nums" }}>{String(l.date)}</TableCell>
+                <TableCell>{l.path}</TableCell>
+                <TableCell>{l.referred ? "Yes" : "No"}</TableCell>
+                <TableCell>{l.followedUp ? "Yes" : <strong>No</strong>}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <p className="small muted">
         Synthetic records. In real use this list stays inside the clinic: it goes to

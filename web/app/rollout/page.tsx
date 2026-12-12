@@ -1,3 +1,5 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 import { LineChart } from "@/components/Charts";
 import { Tile } from "@/components/Kpi";
 import { Verdict } from "@/components/Verdict";
@@ -67,7 +69,7 @@ export default function RolloutPage() {
               label="Placebo communities that showed a false effect" />
       </section>
 
-      <section className="card stack" style={{ gap: 14 }}>
+      <Card className="card stack" style={{ gap: 14 }}>
         <h2>The comparison, stated plainly</h2>
         {did.map((f) => (
           <div key={f.claim} className="stack" style={{ gap: 6 }}>
@@ -97,9 +99,9 @@ export default function RolloutPage() {
           comparison communities barely move. If this were a general trend, they
           would move too.
         </p>
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 14 }}>
+      <Card className="card stack" style={{ gap: 14 }}>
         <div>
           <h2>Tests each month, by pathway</h2>
           <p className="small muted">
@@ -109,9 +111,9 @@ export default function RolloutPage() {
         </div>
         <LineChart series={line} x={months} fmt={{ thousands: true }}
                    yLabel="Tests per month. Two pathways, one scale." />
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 14 }}>
+      <Card className="card stack" style={{ gap: 14 }}>
         <div className="row" style={{ gap: 10 }}>
           <h2>How we checked we were not fooling ourselves</h2>
           <Verdict v={fpr?.verdict ?? "signal"} />
@@ -123,25 +125,25 @@ export default function RolloutPage() {
           1 January 2024. If the method invents effects, they show up here.
         </p>
         <div className="tablewrap">
-          <table>
-            <thead>
-              <tr><th>Placebo community</th><th className="num">Apparent effect</th><th>Verdict</th></tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow><TableHead>Placebo community</TableHead><TableHead className="num">Apparent effect</TableHead><TableHead>Verdict</TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
               {placebos.map((p) => (
-                <tr key={p.claim}>
-                  <td>{p.claim.replace("placebo: community_id=", "").replace(" changed days_to_treatment at 2024-01-01", "")}</td>
-                  <td className="num">{p.effect ?? "—"}</td>
-                  <td><Verdict v={p.verdict} /></td>
-                </tr>
+                <TableRow key={p.claim}>
+                  <TableCell>{p.claim.replace("placebo: community_id=", "").replace(" changed days_to_treatment at 2024-01-01", "")}</TableCell>
+                  <TableCell className="num">{p.effect ?? "—"}</TableCell>
+                  <TableCell><Verdict v={p.verdict} /></TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <p className="small muted">{fpr?.note}</p>
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 12 }}>
+      <Card className="card stack" style={{ gap: 12 }}>
         <h2>The rollout order</h2>
         <p className="small muted">
           {rollout.length} communities received an analyser; {summary.communities - rollout.length}{" "}
@@ -150,31 +152,31 @@ export default function RolloutPage() {
           dataset.
         </p>
         <div className="tablewrap" style={{ maxHeight: 360, overflowY: "auto" }}>
-          <table>
-            <thead>
-              <tr>
-                <th>Community</th><th>Analyser since</th><th>Remoteness</th>
-                <th className="num">Result wait</th><th className="num">Treated same day</th>
-                <th className="num">Tests</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Community</TableHead><TableHead>Analyser since</TableHead><TableHead>Remoteness</TableHead>
+                <TableHead className="num">Result wait</TableHead><TableHead className="num">Treated same day</TableHead>
+                <TableHead className="num">Tests</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rollout.map((c) => (
-                <tr key={c.id}>
-                  <td>{c.name}</td>
-                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{c.poctStart}</td>
-                  <td>{c.remoteness}</td>
-                  <td className="num">{c.medianTurnaround != null ? `${c.medianTurnaround} h` : "—"}</td>
-                  <td className="num">{c.sameDayPct != null ? `${c.sameDayPct.toFixed(0)}%` : "—"}</td>
-                  <td className="num">{n(c.tests)}</td>
-                </tr>
+                <TableRow key={c.id}>
+                  <TableCell>{c.name}</TableCell>
+                  <TableCell style={{ fontVariantNumeric: "tabular-nums" }}>{c.poctStart}</TableCell>
+                  <TableCell>{c.remoteness}</TableCell>
+                  <TableCell className="num">{c.medianTurnaround != null ? `${c.medianTurnaround} h` : "—"}</TableCell>
+                  <TableCell className="num">{c.sameDayPct != null ? `${c.sameDayPct.toFixed(0)}%` : "—"}</TableCell>
+                  <TableCell className="num">{n(c.tests)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </section>
+      </Card>
 
-      <section className="card stack" style={{ gap: 10, borderLeft: "3px solid var(--warning)" }}>
+      <Card className="card stack" style={{ gap: 10, borderLeft: "3px solid var(--warning)" }}>
         <h3>What this does not show</h3>
         <p className="small">
           It does not show fewer cases of rheumatic fever. The link from a Strep A
@@ -184,7 +186,7 @@ export default function RolloutPage() {
           preventing rheumatic fever is the hope behind it, and this dataset cannot
           demonstrate it.
         </p>
-      </section>
+      </Card>
     </div>
   );
 }

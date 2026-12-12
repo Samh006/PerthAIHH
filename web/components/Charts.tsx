@@ -1,5 +1,7 @@
 "use client";
 
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useId, useMemo, useState } from "react";
 
 /** A serialisable number format. Server components cannot hand a function to a
@@ -262,31 +264,35 @@ export function LineChart({
         Neither axis starts at zero: this shows how the two move together, not
         their size.
       </p>
-      <details className="tableview">
-        <summary>Show the numbers</summary>
+      <Accordion type="single" collapsible className="tableview">
+        <AccordionItem value="numbers">
+          <AccordionTrigger>Show the numbers</AccordionTrigger>
+          <AccordionContent>
         <div className="tablewrap" style={{ maxHeight: 300, overflowY: "auto" }}>
-          <table>
-            <thead>
-              <tr>
-                <th>Month</th>
-                {series.map((s) => <th key={s.name} className="num">{s.name}</th>)}
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Month</TableHead>
+                {series.map((s) => <TableHead key={s.name} className="num">{s.name}</TableHead>)}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {x.map((xv, i) => (
-                <tr key={xv}>
-                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{xv}</td>
+                <TableRow key={xv}>
+                  <TableCell style={{ fontVariantNumeric: "tabular-nums" }}>{xv}</TableCell>
                   {series.map((s) => (
-                    <td key={s.name} className="num">
+                    <TableCell key={s.name} className="num">
                       {s.points[i] ? yFormat(s.points[i].y) : "\u2014"}
-                    </td>
+                    </TableCell>
                   ))}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </details>
+      </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </div>
   );
 }
@@ -365,37 +371,41 @@ export function Forest({
         </div>
       </div>
 
-      <details className="tableview">
-        <summary>Show the numbers</summary>
+      <Accordion type="single" collapsible className="tableview">
+        <AccordionItem value="numbers">
+          <AccordionTrigger>Show the numbers</AccordionTrigger>
+          <AccordionContent>
         <div className="tablewrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Programme</th><th>Compared with</th>
-                <th className="num">Rate ratio</th><th className="num">95% CI</th>
-                <th className="num">p</th><th className="num">p adjusted</th>
-                <th>Crosses 1?</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Programme</TableHead><TableHead>Compared with</TableHead>
+                <TableHead className="num">Rate ratio</TableHead><TableHead className="num">95% CI</TableHead>
+                <TableHead className="num">p</TableHead><TableHead className="num">p adjusted</TableHead>
+                <TableHead>Crosses 1?</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.map((d) => {
                 const crosses = d.lo <= refValue && d.hi >= refValue;
                 return (
-                  <tr key={d.label}>
-                    <td>{d.label}</td>
-                    <td className="small muted">{d.where ?? "—"}</td>
-                    <td className="num">{f(d.value)}</td>
-                    <td className="num">[{f(d.lo)}, {f(d.hi)}]</td>
-                    <td className="num">{d.p != null ? d.p : "—"}</td>
-                    <td className="num">{d.pAdj != null ? d.pAdj : "—"}</td>
-                    <td>{crosses ? "Yes — not distinguishable from chance" : "No"}</td>
-                  </tr>
+                  <TableRow key={d.label}>
+                    <TableCell>{d.label}</TableCell>
+                    <TableCell className="small muted">{d.where ?? "—"}</TableCell>
+                    <TableCell className="num">{f(d.value)}</TableCell>
+                    <TableCell className="num">[{f(d.lo)}, {f(d.hi)}]</TableCell>
+                    <TableCell className="num">{d.p != null ? d.p : "—"}</TableCell>
+                    <TableCell className="num">{d.pAdj != null ? d.pAdj : "—"}</TableCell>
+                    <TableCell>{crosses ? "Yes — not distinguishable from chance" : "No"}</TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </details>
+      </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </div>
   );
 }
@@ -477,25 +487,29 @@ export function Scatter({
         Neither axis starts at zero: this shows how the two move together, not
         their size.
       </p>
-      <details className="tableview">
-        <summary>Show the numbers</summary>
+      <Accordion type="single" collapsible className="tableview">
+        <AccordionItem value="numbers">
+          <AccordionTrigger>Show the numbers</AccordionTrigger>
+          <AccordionContent>
         <div className="tablewrap" style={{ maxHeight: 300, overflowY: "auto" }}>
-          <table>
-            <thead>
-              <tr><th>Community</th><th className="num">{xLabel}</th><th className="num">{yLabel}</th></tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow><TableHead>Community</TableHead><TableHead className="num">{xLabel}</TableHead><TableHead className="num">{yLabel}</TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
               {[...points].sort((a, b) => b.x - a.x).map((p) => (
-                <tr key={p.label}>
-                  <td>{p.label}</td>
-                  <td className="num">{fx(p.x)}</td>
-                  <td className="num">{fy(p.y)}</td>
-                </tr>
+                <TableRow key={p.label}>
+                  <TableCell>{p.label}</TableCell>
+                  <TableCell className="num">{fx(p.x)}</TableCell>
+                  <TableCell className="num">{fy(p.y)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </details>
+      </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </div>
   );
 }
