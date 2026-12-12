@@ -23,6 +23,7 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
   const [mode, setMode] = useState<Mode>("circles");
   const [showTable, setShowTable] = useState(false);
   const [ready, setReady] = useState(false);
+  const [hasHeat, setHasHeat] = useState(true);
 
   const metric: MapMetric = useMemo(
     () => MAP_METRICS.find((m) => m.id === metricId) ?? MAP_METRICS[1],
@@ -47,9 +48,23 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
     let cancelled = false;
     (async () => {
       const leaflet = await import("leaflet");
-      await import("leaflet.heat");
+      const Lf = (leaflet as any).default ?? leaflet;
+
+      // leaflet.heat 0.2.0 has no UMD wrapper and no require("leaflet") - it
+      // assigns straight onto a bare global `L`. Without this the import
+      // throws ReferenceError and takes the whole map down with it.
+      (window as any).L = Lf;
+      let heatOk = false;
+      try {
+        await import("leaflet.heat");
+        heatOk = typeof (Lf as any).heatLayer === "function";
+      } catch {
+        heatOk = false; // the base map is what matters; the heat layer is optional
+      }
+
       if (cancelled || !holder.current || map.current) return;
-      L.current = leaflet.default ?? leaflet;
+      L.current = Lf;
+      setHasHeat(heatOk);
 
       map.current = L.current.map(holder.current, {
         center: AUS_CENTER,
@@ -95,7 +110,7 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
       heat.current = null;
     }
 
-    if (mode === "heat") {
+    if (mode === "heat" && typeof (Lf as any).heatLayer === "function") {
       const pts = placed
         .map((c) => {
           const v = metric.get(c);
@@ -193,7 +208,9 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
             <button onClick={() => setMode("circles")} aria-pressed={mode === "circles"}>
               Communities
             </button>
-            <button onClick={() => setMode("heat")} aria-pressed={mode === "heat"}>
+            <button onClick={() => setMode("heat")} aria-pressed={mode === "heat"}
+                    disabled={!hasHeat}
+                    title={hasHeat ? undefined : "The heatmap plugin did not load"}>
               Heatmap
             </button>
           </div>
@@ -206,7 +223,14 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
       <p className="small muted">{metric.help}</p>
 
       <div className="maparea" ref={holder} role="img"
-           aria-label={`Map of Australia showing ${metric.label} by community`} />
+           aria-label={`Map of Australia showing ${metric.label} by community`}>
+        {!ready && (
+          <div className="mapfallback">
+            Loading the map&hellip; if it stays blank, the numbers are all in
+            &ldquo;Show the numbers&rdquo; above.
+          </div>
+        )}
+      </div>
 
       <div className="row spread" style={{ alignItems: "flex-end" }}>
         <div className="legend" style={{ minWidth: 240 }}>
