@@ -66,7 +66,7 @@ Each scanner is one well-documented way that noise comes to look like signal.
 **Calibration is tested, not assumed.** `tests/test_signalscan.py` checks that null data produces uniform p-values and at most a 15% rejection rate at α=0.05, that planted effects are recovered with the right sign and magnitude, that a genuine gradient is *not* flagged as leakage, and that a placebo design returns noise. A scanner that cannot tell planted signal from planted noise launders guesswork as statistics, which is worse than no scanner.
 
 ```bash
-.venv/bin/python tests/test_signalscan.py     # 15/15
+.venv/bin/python tests/test_signalscan.py     # 16/16
 ```
 
 ## Pointing it at other data

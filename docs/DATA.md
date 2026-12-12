@@ -1,6 +1,6 @@
 # The data
 
-21 CSV files and one raw HL7 message file in `data/`, all synthetic. `data/data_dictionary.csv` documents every column, its type, allowed values and blank rate — read it first. `data/README_POCT_HL7.md` covers the analyser message format.
+20 CSV files (19 tables plus the data dictionary) and one raw HL7 message file in `data/`, all synthetic. `data/data_dictionary.csv` documents every column, its type, allowed values and blank rate — read it first. `data/README_POCT_HL7.md` covers the analyser message format.
 
 > Every record is made up by a script. There are no real people, clinics, devices or staff in it.
 
@@ -70,7 +70,9 @@ Each clinic has exactly one analyser, so `device_serial` or `device_mac` identif
 
 ### `communities.poct_start_date` — the most valuable column in the dataset
 
-Blank for **21 of 59** communities, meaning lab testing only. The other 38 start between **2023-07-01 and 2025-01-01**. That staggered rollout, with 21 never-treated communities as controls, is what makes a credible causal comparison possible, and it is what the Silver level asks for.
+Blank for **21 of 59** communities, meaning lab testing only. The other 38 start between **2023-07-01 and 2025-01-01**. That staggered rollout is what makes a credible comparison possible, and it is what the Silver level asks for.
+
+**Count the controls carefully.** Of the 21 never-PoCT communities, 16 are not in the trial (`in_gas_trial = No`) and have **no visits at all**. Only **5** contribute data as controls: C003, C011, C012, C013 and C034. Say "5 control communities", never "21", and resample communities rather than visits when putting an interval on the comparison.
 
 ### `patients.current_priority` — post-outcome, do not model on it
 
@@ -84,8 +86,11 @@ Several other high blank rates are also structural rather than lost data: `proto
 
 ## Known quirks
 
-- **No seasonality.** Positivity is flat across the year: wet season 42.7%, dry 42.1%, difference +0.5 pp with CI [−1.3, +2.4]. The event's own prompt suggests accounting for the wet season; in this data there is nothing to account for.
+- **Positivity is not seasonal; volume is.** Positivity is flat across the year: wet season 42.7%, dry 42.1%, difference +0.5 pp with CI [−1.3, +2.4]. But wet-season months average **1.4×** the tests of dry-season months (about 408 tests in an average February against about 240 in an average August), and ARF onsets in the register peak December to March. So any rule built on testing *volume*, such as "sites going quiet", must compare a month with the same season, or it flags the dry season.
+- **The last month is partial.** Visits stop on **2025-12-15**, so December 2025 has 202 visits against 427 and 374 in the two previous Decembers. Leave it out of monthly volume comparisons, or label it.
+- **The raw HL7 feed has 39 duplicate messages.** 6,239 messages for 6,200 runs: 39 message IDs (`MSH-10`) arrive twice, byte-identical. De-duplicate on `MSH-10` before counting. `gas_poct_runs.csv` is already de-duplicated and matches the feed field for field. See `analysis/09_hl7_feed_integrity.py`.
+- **Analyser times are UTC; clinic dates are local.** Grouped by UTC date, 716 of 6,200 runs (12%) land on a different day from their sample. Use the test's `sample_collection_date`, or convert to local time first.
 - **`carditis` does not predict RHD** (47.4% vs 46.2%). Clinically that is wrong — carditis is the mechanism — so the generator did not encode it.
 - **Adherence does not predict recurrence**, and what little signal exists points the wrong way. See [FINDINGS.md](FINDINGS.md#the-adherence-result-is-the-one-to-say-out-loud).
 - **No runs on expired tubes.** Zero of 6,200, so the expiry columns carry no signal.
-- **Analyser failure rate is 5.0%**, against the Roche insert's reported 1.2–1.4%. Quote the insert figure as the insert's, not as an expected baseline.
+- **Analyser failure rate is 5.0%**, against the Roche insert's reported invalid rate (1.2% overall, 1.4% at CLIA-waived sites). Quote the insert figure as the insert's, not as an expected baseline.

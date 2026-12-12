@@ -18,7 +18,7 @@ Everyone starts at Bronze and moves up when the level works. **"A great Bronze b
 | **Silver** | "Show whether point-of-care testing (or one of the modelled programs) made a difference, from time to treatment through to ARF, against communities that did not have it yet. Flag communities going quiet and data that cannot be trusted." |
 | **Gold** | "Open. Your own idea, built on what you made at Bronze and Silver. There is no set task." |
 
-Silver is worth reading twice. It asks for a comparison **against communities that did not have it yet** — a staggered rollout design, not a simple before-and-after — and it asks you to flag **data that cannot be trusted**. Both are done; see [FINDINGS.md](FINDINGS.md).
+Silver is worth reading twice. It asks for a comparison **against communities that did not have it yet**, not a simple before-and-after, and it asks you to flag **data that cannot be trusted**. Both are done; see [FINDINGS.md](FINDINGS.md). Our comparison uses the **5 communities that never got PoCT** as controls, over the same months. It does not use not-yet-rolled-out communities, so if a judge asks, call it a before/after against never-PoCT communities, not an event study.
 
 ## The rubric — this is the actual scoring
 
@@ -36,7 +36,7 @@ Judges score each criterion 1 to 5 (3 = solid, 5 = outstanding). Weights add to 
 Three things fall out of this:
 
 1. **Useful on Monday is the single biggest item at 25.** A rigorous audit with no usable output scores badly. Something a clinic manager can open has to exist.
-2. **Honest with the data (20) is won by the refusal list.** "Claims no effect without a fair comparison" is exactly the staggered control group, and "says what it cannot show" is exactly the discarded-claims table.
+2. **Honest with the data (20) is won by the refusal list.** "Claims no effect without a fair comparison" is exactly the never-PoCT control group (5 communities, named), and "says what it cannot show" is exactly the discarded-claims table.
 3. **Safe and respectful (20) cannot be earned by code.** It requires that the team "asked a mentor or the Heart Foundation crew about the communities it serves" and that the work was "shaped by Aboriginal health perspectives the team sought during the day". **Book a domain specialist and talk to a mentor — specialists finish at 14:30.** No amount of analysis substitutes for this.
 
 ## The house rules
@@ -75,7 +75,7 @@ The projector shows each team's commit count through the day (never the address)
 |---|---|
 | 0:00–0:20 | The problem, with one number: a lab result takes 84 hours, a point-of-care result takes 0.7. |
 | 0:20–1:00 | Open the dashboard. Show a community's tests, positivity and same-day treatment. This is the Monday-morning use. |
-| 1:00–1:35 | The rollout comparison: 47% to 76% same-day treatment where PoCT arrived, flat where it had not. Name the control group out loud. |
+| 1:00–1:35 | The rollout comparison: same-day treatment went from 47% to 76% of treated visits where PoCT arrived, and stayed flat at 48% in the 5 communities that never got it. Name the control group out loud: "five communities that never had an analyser, over the same months". Don't say 21: 16 of those have no data. |
 | 1:35–2:00 | The refusal list. "We also built the clinic league table and the recurrence model. Both are noise — here are the p-values. We threw them away." |
 
 That last 25 seconds is the differentiator. Most teams will present the league table or the risk model. Being the team that tested and discarded them, with numbers on screen, is the strongest available use of the slot and directly answers the 20-point honesty criterion.
@@ -97,7 +97,7 @@ That last 25 seconds is the differentiator. Most teams will present the league t
 | 16:00 | Presentations end; expo and networking |
 | 16:45 | Winners announced, after the closing keynote |
 
-Venue: Curtin University, Library (105), Level 4, rooms 434A and 434B. Booths are six-seat study rooms; judges walk them through the afternoon in two groups.
+Venue: Curtin University, Library (105), Level 4, rooms 434A and 434B. Booths are six-seat study rooms; judges walk them through the afternoon in two groups. (The booth-to-group split in `content.js` is marked "CONFIRM once the room split is agreed", so it may change.)
 
 ## The awards
 
@@ -111,9 +111,9 @@ Scores stay private; only winners are announced.
 The prompt pack (`prompts.html`) ships six prompts. Two are worth lifting directly:
 
 - **Silver, "Did the intervention work?"** — "Communities got point-of-care testing at different times (`communities.poct_start_date`; blank = never). Compare time to treatment, and ARF that follows a positive test (`arf_episodes.preceding_gas_visit_id`), before and after for those communities against communities without it yet, over the same months. **Account for the wet season.** Tell me how confident we can be, what else could explain the change, and what you would need to be more sure."
-  - Done. The wet-season answer is that there is no seasonality in this data: +0.5 pp, 95% CI [−1.3, +2.4]. The `preceding_gas_visit_id` path rests on 49 episodes and will not carry a model.
+  - Done. The wet-season answer has two parts. Positivity has no seasonality: +0.5 pp, 95% CI [−1.3, +2.4]. Testing volume does: wet months run 1.4× dry. That matters for the quiet-site flags (next prompt), not for the rollout effect, because the controls are matched on calendar month. The `preceding_gas_visit_id` path rests on 49 episodes and will not carry a model.
 - **Silver, "Sites going quiet"** — flag communities where testing drops against their own history, and weeks where the data looks unreliable, as a table of "community, week, rule, value, expected".
-  - Done, 123 flags. The volume rule works. The unreliability rule does not: of 137 clinic-months with above-baseline analyser failures, **none** survives multiple-comparison correction.
+  - Done: 88 flags in 26 communities, each month compared with the same community's same-season months, and the half-month of December 2025 left out. An all-year baseline gave 123 flags, two-thirds in the dry season: it was flagging the season, not the community. The unreliability rule does not work: of 137 clinic-months with above-baseline analyser failures, **none** survives multiple-comparison correction. The data-trust problem that is real sits in the feed: 39 analyser messages arrive twice (`analysis/09_hl7_feed_integrity.py`).
 
 ## Recommended reading they point to
 

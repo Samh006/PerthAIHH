@@ -1,6 +1,6 @@
 # Analysis scripts
 
-Eight read-only scripts, one per question. Standard library only — no `pip install`, no `pandas`. Run each with the data directory as its single argument:
+Nine read-only scripts, one per question. Standard library only — no `pip install`, no `pandas`. Run each with the data directory as its single argument:
 
 ```bash
 python3 -I analysis/01_poct_accuracy_turnaround.py data
@@ -17,7 +17,8 @@ python3 -I analysis/01_poct_accuracy_turnaround.py data
 | 05 | `05_leakage_and_did.py` | Which fields leak the outcome, and did the two adherence programmes work? |
 | 06 | `06_treatment_chain.py` | Does a faster test actually lead to faster treatment, and who fell through? |
 | 07 | `07_adherence_continuous.py` | Modelled the way the literature says, is there an adherence effect at all? |
-| 08 | `08_rollout_did_quiet_sites.py` | What did the staggered PoCT rollout change? Which sites have gone quiet? |
+| 08 | `08_rollout_did_quiet_sites.py` | What did the PoCT rollout change, against the 5 communities that never got it? Which sites have gone quiet, compared with their own same-season months? |
+| 09 | `09_hl7_feed_integrity.py` | Does the raw analyser feed match the parsed table? (39 messages arrive twice) |
 
 Each script prints a numbered section with its sample sizes and test statistics. Nothing writes to `data/`.
 

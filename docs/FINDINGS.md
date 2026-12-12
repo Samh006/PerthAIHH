@@ -1,6 +1,6 @@
 # Signal and noise audit
 
-Every figure is computed from `data/` by the scripts in `analysis/`. Permutation tests use 400 draws; bootstrap confidence intervals use 300–400 resamples. Seeds are fixed, so re-running reproduces these numbers exactly.
+Every figure is computed from `data/` by the scripts in `analysis/`, except published figures we compare against, which are cited where they appear. Permutation tests use 400 draws; bootstrap confidence intervals use 300–400 resamples. Seeds are fixed, so re-running reproduces these numbers exactly.
 
 The short version: about ten effects in this dataset are large and survive testing. A much wider surface of plausible-looking detail is chance. Knowing which is which is the whole task.
 
@@ -14,18 +14,23 @@ The short version: about ten effects in this dataset are large and survive testi
 | Days to treatment | **0 d vs 3 d** median | 5,356 | Operational measure, clinically coherent direction |
 | Same-day treatment | **76.3% vs 47.3%** | 5,356 | Same chain, measured where treatment is indicated |
 | Positives actually treated | **92.6% vs 86.6%** | 4,885 | Measured only on positives |
-| **Staggered PoCT rollout, diff-in-diff** | **−2.24 days** 95% CI [−2.60, −1.83] | 4,719 | Communities compared against those not yet rolled out, same calendar months |
-| Same, as same-day share | **47.1% → 76.2%**, controls flat at 47.9% | 4,719 | The control group barely moves, which is what makes this credible |
+| **PoCT rollout, diff-in-diff** | **−2.24 days**, 95% CI [−2.58, −1.73] | 5,653 | Rollout communities before vs after their own start, against the **5 never-PoCT communities with data** (C003, C011, C012, C013, C034) over the same calendar months. Interval resamples whole communities |
+| Same, as same-day share of treated visits | **47.1% → 76.2%**, controls flat at 47.9% | 5,653 | The control group barely moves, which is what makes this credible. Denominator is treated visits: 974 of 5,356 follow a negative or unresolved result |
 | RHD severity at diagnosis → surgery | **2.1% / 19.5% / 87.1%** | 7,441 | Monotone, and measured *at diagnosis*, so pre-outcome |
-| Outreach injection nurses (R05, 2020) | **+9.94 pp** 95% CI [+6.59, +13.14] | 4,344 pt-yrs | Diff-in-diff, survives placebo regions |
-| Clinic recall upgrade (R16, 2017) | **+11.52 pp** 95% CI [+6.31, +17.02] | 1,383 pt-yrs | Diff-in-diff, survives placebo regions |
+| Outreach injection nurses (R05, 2020) | **+9.94 pp** 95% CI [+6.59, +13.14] | 4,344 pt-yrs | Diff-in-diff. About twice the largest of 5 placebo regions (−4.9 pp). One treated region, so the interval is too narrow: suggestive, see METHODS |
+| Clinic recall upgrade (R16, 2017) | **+11.52 pp** 95% CI [+6.31, +17.02] | 1,383 pt-yrs | Same design and the same caveat |
 | Notification-change artefact | **+106% vs +23%** elsewhere | 3,840 region-months | A recording artefact, not disease. Kills any naive trend claim |
-| Communities gone quiet on testing | **123 community-months** | 59 communities | Volume against each community's own median |
+| Communities gone quiet on testing | **88 community-months** in 26 communities | 43 communities with tests | Volume against each community's own median **for the same season**, partial final month excluded. 41 wet-season, 47 dry |
+| Duplicate messages in the raw HL7 feed | **39** of 6,239 | 6,200 runs | Byte-identical resends, 14 of them positives. De-duplicate on `MSH-10`; every field then matches the CSV |
 | Untreated positives | **503** | — | 55 referred, 36 followed up |
 | Abandoned unresolved tests | **30** | — | 1 retested, 12 treated anyway |
 | PoCT access gap | **48.5%** of eligible visits | 11,509 | No analyser available; falls back to the 84 h path |
 
-The rollout diff-in-diff is the headline. It is the literal Silver ask, it has a clean never-treated control group, and the control group stays flat.
+The rollout diff-in-diff is the headline. It is the literal Silver ask, it has a never-treated control group, and the control group stays flat. Two caveats to say with it:
+- The control group is **5 communities**. 21 never got PoCT, but 16 are outside the trial with no visits.
+- The design compares against never-adopters only. It doesn't use not-yet-rolled-out communities as controls, so it is a pooled before/after DiD, not an event study.
+
+Resampling visits instead of communities gave [−2.60, −1.83]. That was too narrow, because PoCT was assigned to whole communities. In simulation with 5 controls, the visit bootstrap finds a false effect about 65% of the time; the community bootstrap does about 15% (`tests/test_signalscan.py`). The real effect sits far outside either.
 
 ## 2. What is chance
 
@@ -46,13 +51,14 @@ Each of these is a project worth building once and then throwing away. Permutati
 | Same, below-80% binary | 44,461 patient-years | **OR 0.888** [0.808, 0.977] | wrong direction |
 | "Carditis predicts RHD" | χ²=1.1 on 1 df | 47.4% vs 46.2% | absent |
 | "Expired tubes cause failures" | run date vs tube expiry | **0 runs** on expired tubes | no cases |
-| "Account for the wet season" | wet vs dry positivity | **+0.5 pp** [−1.3, +2.4] | no seasonality |
+| "Account for the wet season" (positivity) | wet vs dry positivity | **+0.5 pp** [−1.3, +2.4] | no seasonality in positivity |
+| "Account for the wet season" (volume) | wet vs dry tests per month | **1.40×** | real, and it matters: an all-year quiet-site baseline flagged 82 dry months against 41 wet, so the rule now compares like seasons |
 | "PoCT access is worse in Very Remote" | χ²=5.0 on 1 df, n=11,509 | 50.0% vs 47.8% | significant, trivial |
 | Ranking regions by rate per 100,000 | case counts behind the rate | 2 cases/year in R17–R20 | Poisson noise |
 
 ### The adherence result is the one to say out loud
 
-Published NT register data give **OR 0.83 per 10 percentage points** of adherence (95% CI 0.75–0.92) and **OR 4.00** below the 80% target. Modelled the same way on 44,461 patient-years here — continuous, with adherence in one year predicting recurrence in the next — this dataset returns **OR 1.021** and, for below-80%, **OR 0.888**. Both point the wrong way. Both are "significant" only because n is large.
+Published NT register data, linked to NT hospital admissions, give **OR 0.83 per 10 percentage points** of adherence (95% CI 0.75–0.92) and **OR 4.00** (95% CI 1.72–9.29) below the 80% target. Both come from that paper's case-control analysis (97 cases, 194 controls). Modelled the same way on 44,461 patient-years here — continuous, with adherence in one year predicting recurrence in the next — this dataset returns **OR 1.021** and, for below-80%, **OR 0.888**. Both point the wrong way. Both are "significant" only because n is large.
 
 The best-established effect in the field is **not encoded in this data**. A recurrence model trained on adherence here fits noise, whatever its AUC. (de Dassel et al., *J Am Heart Assoc* 2018;7(24):e010223.)
 
@@ -74,13 +80,19 @@ Days-late is computable on 100% of non-missed doses: `Given` runs 0–7 days (me
 
 ### Culture is not a gold standard for a molecular test
 
-Molecular Strep A PoCT reports sensitivity at or near 100% against culture but specificity of only 79–96%, with PPV as low as 35–49% in remote or low-prevalence settings. Adjudication in those studies attributes most PoCT-positive/culture-negative discordance to burden below the culture threshold, non-viable organisms or transport delay — not to test error. Computing specificity against culture measures the comparator.
+Against throat culture, molecular Strep A tests (Xpert Xpress Strep A, cobas Liat) report sensitivity of 98–100% but specificity of only 79–94%. In Australian studies, the share of molecular positives confirmed by culture was 49% (Ralph, 24 of 49) and 35% (Pickering, ID NOW in Kimberley schools, where sensitivity was also lower at 85%). Where discordant results were examined, they looked like real organisms below culture's threshold, not test error. Ralph found higher Ct values in them, and Taylor confirmed many with a second PCR. Computing specificity against culture partly measures the comparator.
 
-**And this dataset lets us prove the point.** Real discordants sit at high Ct because they are low-burden true positives: Ralph found median Ct **36.0** for PoCT-positive/culture-negative against **26.6** for culture-positive. The 40 discordants here sit at **25.8**, against 25.9 for lab-confirmed positives — indistinguishable. So this dataset's discordance is injected misclassification, not the real imperfect-reference pattern.
+**And this dataset lets us prove the point.** Real discordants sit at high Ct because they are low-burden true positives. Ralph et al. (Xpert Xpress Strep A at Royal Darwin Hospital, a desktop analyser the authors say is not a true point-of-care test) found a median Ct of **36.0** for the 25 Xpert-positive/culture-negative samples, against **26.6** for the 24 culture-positive. The 40 discordants here sit at **25.8**, against 25.9 for lab-confirmed positives, which is indistinguishable. So this dataset's discordance is injected misclassification, not the real imperfect-reference pattern.
 
 That is a tested reason to report **96.8% concordance** (1,746 of 1,803) plus the discordance breakdown, and to decline the sensitivity and specificity the arithmetic would otherwise produce (97.8% / 96.1%).
 
-Sources: Ralph 2019 *OFID* 100%/79.3% n=145 · Ferrieri 2021 100%/83.5% n=375 · Taylor 2021 *JCM* 100%/90.4%, composite reference lifts it to 95.8% · Roche cobas Strep A package insert 98.3%/94.2% n=570 · Pickering 2026 *CMI Comms* 85.0%/81.0% in Kimberley schools · Reitsma 2009 *J Clin Epidemiol* 62(8):797–806 on imperfect and partially-applied reference standards.
+Sources, each checked against the primary paper or insert on 12 Dec 2026 (sensitivity/specificity against culture):
+- Ralph AP et al., *OFID* 2019;6(4):ofz097. Xpert Xpress Strep A, Royal Darwin Hospital, n=145, 100%/79.3%.
+- Ferrieri P et al., *Curr Microbiol* 2021;78(8):2956–60. Xpert Xpress Strep A, US laboratory study, n=375, 100%/83.5% (abstract checked).
+- Taylor A et al., *J Clin Microbiol* 2021;59(12):e0097821. Xpert Xpress Strep A, Middlemore Hospital NZ, n=205, 100%/90.4%. The 95.8% specificity uses a composite reference (culture, or both Xpert and a second PCR positive) that includes the test being evaluated, so it favours that test.
+- Roche cobas Strep A package insert, rev. 07806124190-04EN. All-site n=570, 98.3%/94.2%. Invalid rate 1.2% overall and 1.4% at CLIA-waived sites.
+- Pickering J et al., *CMI Communications* 2026;3(2):105192. Molecular PoCT (ID NOW) in symptomatic children at two Kimberley schools, 85.0%/81.0%, PPV 35.4%. Figures seen in the abstract only; confirm against the full text before quoting.
+- Reitsma JB et al., "A review of solutions for diagnostic accuracy studies with an imperfect or missing reference standard", *J Clin Epidemiol* 2009;62(8):797–806.
 
 ### Three smaller ones
 
@@ -90,9 +102,9 @@ Sources: Ralph 2019 *OFID* 100%/79.3% n=145 · Ferrieri 2021 100%/83.5% n=375 ·
 
 ## 4. The AIHW bands are a reporting convention, not biology
 
-The 80% target is a programme-level convention that the one study designed to test it retrospectively supports but explicitly declines to establish as optimal. The 40% boundary is weaker: the fractional-polynomial curve that produced it was **not statistically better than a straight line** (P=0.604), and the companion design implied a threshold nearer 25%.
+The 80% target is a programme-level convention. The one study designed to test it retrospectively supports it but explicitly declines to establish it as optimal. The 40% boundary is weaker. In that study's case-control analysis, the fractional-polynomial curve that suggested it was **not statistically better than a straight line** (P=0.604). The same paper's case-crossover analysis suggested a threshold nearer 25%, and that curve was not better than a straight line either (P=0.220). The authors present both as needing confirmation. (de Dassel et al., *J Am Heart Assoc* 2018;7(24):e010223.)
 
-Report the bands for comparability with national figures. Do not treat them as strata. And because register data are documented to **underestimate** true adherence, the honest label is **register-recorded delivery**, not patient adherence or patient behaviour. (de Dassel 2017, PMID 28562621.)
+Report the bands for comparability with national figures, but don't treat them as strata. Register data are documented to **underestimate** true adherence: after data cleaning, mean adherence rose from 63.5% to 67.3% (de Dassel et al., *PLoS ONE* 2017;12(5):e0178264, PMID 28562621). So the honest label is **register-recorded delivery**, not patient adherence or patient behaviour.
 
 ## 5. Rules we designed around
 
@@ -107,5 +119,5 @@ The house rules bar "diagnosing or triaging patients" and "scoring or ranking of
 
 - Of five research angles pursued, only Strep A PoCT accuracy and BPG adherence verified against primary sources. ARF latency and progression, the epidemiological traps, and Indigenous data governance returned no verified citations — so the trap findings here rest on our own tests of this data, which for a judged claim is the stronger footing anyway.
 - An attempt to source Aboriginal clinical governance requirements to the implementation literature did not verify. Cite the CARE principles, Maiam nayri Wingara and the AIATSIS Code directly, and state governance as a design commitment in the team's own voice.
-- The Roche insert's reported 1.2–1.4% invalid rate should be quoted as the insert's figure, not as an expected baseline for synthetic data. This dataset runs at 5.0%.
+- The Roche insert's invalid rate (1.2% across all sites, 1.4% at CLIA-waived sites) should be quoted as the insert's figure, not as an expected baseline for synthetic data. This dataset runs at 5.0%.
 - One of five placebo regions in the adherence diff-in-diff showed a significant effect (−4.88 pp). It sits inside the notification-change block, so its composition is contaminated. One in five is roughly the false-positive floor, and saying so beats hiding it.
