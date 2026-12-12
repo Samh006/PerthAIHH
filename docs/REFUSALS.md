@@ -11,3 +11,4 @@
 9. **Not:** days_to_treatment is 53% missing and needs imputing. Not missing data.
 10. **Not:** carditis at ARF onset predicts later RHD (p=0.293). No trend across ordered levels, so there is no dose-response here to build on.
 11. **Not:** regions can be ranked by their ARF rate per 100,000. Groups whose rate rests on too few events to rank: R09 2011 (1 events, CV 100%), R09 2013 (1 events, CV 100%), R15 2012 (1 events, CV 100%), R15 2014 (1 events, CV 100%).
+12. **Not:** treating the same day rather than within a week goes with less ARF (register patients) (p=0.92). No trend across ordered levels, so there is no dose-response here to build on.

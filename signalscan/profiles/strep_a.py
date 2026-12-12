@@ -129,4 +129,32 @@ def audit(ds: Dataset, fast: bool = False) -> Report:
         rep.add(scan_simpson(paired_vt, "same_day_b", "test_type",
                              "community_id", min_stratum=60))
 
+    # 10. The care cascade. Does being treated at all -- or being treated
+    #     fast -- go with less ARF afterwards? ARF is only visible for people
+    #     already on the register, so this uses their positive results, and
+    #     "ARF after" means an episode 2-6 weeks after the visit.
+    parts = ds["gas_participants"][["participant_id", "patient_id"]]
+    after = set(ds["arf_episodes"]["preceding_gas_visit_id"].dropna())
+    reg_pos = (vt[vt["positive"]].merge(parts, on="participant_id", how="left")
+               .dropna(subset=["patient_id"]))
+    reg_pos = reg_pos.assign(arf_after=reg_pos["visit_id"].isin(after))
+    f = scan_gradient(reg_pos, "arf_after", "treated_for_gas_skin_infection",
+                      order=["Yes", "No"],
+                      claim="an untreated positive goes with more ARF in the next "
+                            "6 weeks (register patients)")
+    untreated = reg_pos[reg_pos["treated_for_gas_skin_infection"] == "No"]
+    if f.verdict is Verdict.SIGNAL:
+        f.note = (f"Treated vs untreated: {f.effect}. Small numbers: "
+                  f"{len(untreated)} untreated positives and "
+                  f"{int(untreated['arf_after'].sum())} ARF episodes, one of a "
+                  f"handful of comparisons explored. A lead to confirm with "
+                  f"more data, not a proof. Only register patients' ARF is "
+                  f"visible.")
+    rep.add(f)
+    tx = reg_pos[reg_pos["treated_for_gas_skin_infection"] == "Yes"]
+    tx = tx.assign(speed=tx["same_day"].map({True: "same day", False: "1-7 days"}))
+    rep.add(scan_gradient(tx, "arf_after", "speed", order=["same day", "1-7 days"],
+                          claim="treating the same day rather than within a week "
+                                "goes with less ARF (register patients)"))
+
     return rep

@@ -2,8 +2,8 @@
 
 | Verdict | Count | Meaning |
 |---|---:|---|
-| noise | 9 | indistinguishable from chance |
-| signal | 8 | build on it |
+| noise | 10 | indistinguishable from chance |
+| signal | 9 | build on it |
 | structural | 3 | a property of the encoding, not a finding |
 | trap | 2 | will mislead |
 | underpowered | 1 | too few observations to say |
@@ -22,6 +22,7 @@ Large, tested, and the comparison is fair.
 | the point-of-care rollout raised same-day treatment (share of treated visits) | signal | +0.291 [+0.197, +0.362] |  | 5,653 |
 | the design's false-positive rate is acceptable | signal | 0/3 placebos significant |  | 3 |
 | the test_type effect on same_day_b survives adjustment for community_id | signal | +29.0% pooled vs +30.8% adjusted | 3.39e-106 | 5,356 |
+| an untreated positive goes with more ARF in the next 6 weeks (register patients) | signal | Yes 18.7% (n=203), No 40.0% (n=25) | 0.0138 | 228 |
 
 **RHD severity at diagnosis predicts valve surgery** — Monotone trend, z=60.8, spanning 85.0% from lowest to highest level. A gradient across an ordered exposure is the strongest observational evidence available here.
 
@@ -38,6 +39,8 @@ Large, tested, and the comparison is fair.
 **the design's false-positive rate is acceptable** — 0 of 3 testable untreated units returned a significant effect. One in twenty is the expected floor; materially more than that means the specification, not the intervention, is producing the result.
 
 **the test_type effect on same_day_b survives adjustment for community_id** — Pooled difference +29.0%; weighted within-community_id difference +30.8% across 25 strata. The effect survives adjustment.
+
+**an untreated positive goes with more ARF in the next 6 weeks (register patients)** — Treated vs untreated: Yes 18.7% (n=203), No 40.0% (n=25). Small numbers: 25 untreated positives and 10 ARF episodes, one of a handful of comparisons explored. A lead to confirm with more data, not a proof. Only register patients' ARF is visible.
 
 ## Traps and artefacts
 
@@ -77,6 +80,7 @@ Each of these is a plausible claim that did not survive testing.
 | placebo: community_id=C012 changed days_to_treatment at 2024-01-01 | noise | +0.407 [-0.655, +1.95] |  | 599 |
 | placebo: community_id=C011 changed days_to_treatment at 2024-01-01 | noise | -0.00876 [-1.07, +1.34] |  | 624 |
 | placebo: community_id=C034 changed days_to_treatment at 2024-01-01 | underpowered |  |  | 540 |
+| treating the same day rather than within a week goes with less ARF (register patients) | noise | same day 18.4% (n=103), 1-7 days 19.0% (n=100) | 0.92 | 203 |
 
 **a faulty analyser can be identified** — 38 groups, permutation test. Observed dispersion 42.8 against 36.9 expected by chance. Worst group 'M1-E-62517' reaches p=0.0104 alone but p=0.4 once corrected for looking at all 38.
 
@@ -97,3 +101,5 @@ Each of these is a plausible claim that did not survive testing.
 **placebo: community_id=C011 changed days_to_treatment at 2024-01-01** — 1 adopting units against 4 never-adopters (C003, C012, C013, C034) over the same months; not-yet-adopted units are not used as controls. Treated 2.83 -> 2.8; controls 2.64 -> 2.62. Cell sizes [35, 69, 165, 355]. Interval from a two-stage bootstrap over units (community_id). Only 4 control units: the comparison rests on their trend, so name them when quoting this. The interval crosses zero.
 
 **placebo: community_id=C034 changed days_to_treatment at 2024-01-01** — cell sizes [19, 57, 125, 339] (treated pre/post, control pre/post); need at least 20 in each
+
+**treating the same day rather than within a week goes with less ARF (register patients)** — No trend across ordered levels, so there is no dose-response here to build on.

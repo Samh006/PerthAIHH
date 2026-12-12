@@ -141,8 +141,25 @@ Groups are set by the visit's community: **after PoCT start**, **before PoCT sta
 
 ---
 
+## C: the care cascade: completion, not speed
+From `analysis/10_care_cascade.py`; each ID is re-checked by `scripts/verify_findings.py`.
+
+| ID | Finding |
+|---|---|
+| **C1** | **Positives left untreated: 13.4% on the lab pathway (316/2,361) against 7.4% with an analyser (187/2,524).** By community and period: rollout communities 13.4% before their analyser and 7.4% after. Communities that never got one stay at 13.2% over the same years. So the drop goes with the analyser, not with time. |
+| C2 | Untreated positives are mostly people the service lost touch with: follow-up was completed for 7.2% of them (36/503), against 41.7% of treated positives (1,828/4,382). |
+| **C3** | **Among register patients, ARF followed an untreated positive within 6 weeks in 40% (10/25), against 18.7% (38/203) after a treated one.** Fisher exact p=0.020, OR 2.9; signalscan's two-proportion test gives p=0.014. **Small numbers:** 10 events, one of a handful of comparisons. A lead to confirm, not a proof. Only register patients' ARF is visible, so this is about people who have had ARF or RHD before. |
+| **C4** | **Speed doesn't move it:** same-day treatment 18.4% (19/103) against 1–7 days 19.0% (19/100), p=1.0. |
+| C5 | **Two tempting claims that fail.** (a) Region-month positives correlate with ARF (r=+0.44), but once test volume is removed it's r=−0.01, and the raw link runs as strongly backwards in time as forwards. (b) Community-month positivity varies exactly as chance predicts (dispersion ratio 0.99), so an outbreak alarm would only raise false alerts. |
+
+**So what:** the analyser's value in this data is not the two days. It's the people who would otherwise never be treated, and not being treated is what goes with ARF. That's what "Close the loop" is built on.
+
+---
+
 ## What we would not claim (draft for the hand-in)
-- That PoCT prevents ARF or RHD. The ARF link is too thin (L2).
+- That PoCT prevents ARF or RHD directly. Among register patients, ARF after a positive is 23.7% with an analyser against 18.2% without (p=0.33). The link we see runs through treatment (C3), not speed (C4).
+- That faster treatment prevents ARF (C4).
+- That Strep A positives predict ARF, or that the data has outbreaks to detect (C5).
 - A sensitivity or specificity for PoCT against culture (A4). Culture is the weaker test.
 - That a community "went quiet" because of a dry-season dip (D16).
 - That the 2015 rise in R06–R10 is real (D3).

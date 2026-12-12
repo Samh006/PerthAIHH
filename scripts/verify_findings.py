@@ -360,5 +360,57 @@ check('A7', 'rollout DiD: control communities with data; DiD days; same-day % of
       (sorted(ctl.community_id.unique()), round(did, 2), (sdp(tpre), sdp(tpost), sdp(ctl)), int((~tvv.pos).sum())),
       (['C003', 'C011', 'C012', 'C013', 'C034'], -2.24, (47.1, 76.2, 47.9), 974))
 
+print('\n--- C: the care cascade (analysis/10_care_cascade.py) ---')
+import math
+
+
+def fisher2(a, b, c, d):
+    r1, r2, c1, n = a + b, c + d, a + c, a + b + c + d
+    p = lambda x: math.comb(r1, x) * math.comb(r2, c1 - x) / math.comb(n, c1)
+    obs = p(a)
+    return sum(p(x) for x in range(max(0, c1 - r2), min(r1, c1) + 1) if p(x) <= obs * (1 + 1e-9))
+
+
+PV = V[V.pos].copy()
+PV['untreated'] = PV.treated_for_gas_skin_infection == 'No'
+frac = lambda d: (int(d.untreated.sum()), len(d))
+check('C1', 'positives left untreated: lab vs PoCT pathway; rollout before / after start / never-PoCT',
+      (frac(PV[PV.test_type == 'Laboratory culture']), frac(PV[PV.test_type == 'PoCT']),
+       tuple(frac(PV[PV.group == g]) for g in ('before PoCT start', 'after PoCT start', 'never PoCT'))),
+      ((316, 2361), (187, 2524), ((236, 1755), (187, 2526), (80, 604))))
+check('C2', 'follow-up completed: untreated positives vs treated positives',
+      ((int((PV[PV.untreated].follow_up_completed == 'Yes').sum()), int(PV.untreated.sum())),
+       (int((PV[~PV.untreated].follow_up_completed == 'Yes').sum()), int((~PV.untreated).sum()))),
+      ((36, 503), (1828, 4382)))
+arf_after = set(arf.preceding_gas_visit_id.dropna())
+RP = PV.merge(par[['participant_id', 'patient_id']].rename(columns={'patient_id': 'pid'}), on='participant_id')
+RP = RP[RP.pid.notna()].assign(arf_after=lambda d: d.visit_id.isin(arf_after))
+ku, nu = int(RP[RP.untreated].arf_after.sum()), int(RP.untreated.sum())
+kt, nt = int(RP[~RP.untreated].arf_after.sum()), int((~RP.untreated).sum())
+check('C3', 'register patients: ARF within 6 weeks after an untreated vs treated positive; Fisher exact p',
+      ((ku, nu), (kt, nt), round(fisher2(ku, nu - ku, kt, nt - kt), 3)), ((10, 25), (38, 203), 0.02))
+TX = RP[~RP.untreated]
+ks, ns = int(TX[TX.days_to_treatment == 0].arf_after.sum()), int((TX.days_to_treatment == 0).sum())
+kd, nd = int(TX[TX.days_to_treatment > 0].arf_after.sum()), int((TX.days_to_treatment > 0).sum())
+check('C4', 'register patients, treated: ARF after same-day vs 1-7 day treatment; Fisher exact p',
+      ((ks, ns), (kd, nd), round(fisher2(ks, ns - ks, kd, nd - kd), 2)), ((19, 103), (19, 100), 1.0))
+
+# C5: region-month positives vs ARF, region and calendar-month means removed (as analysis/10 s.28)
+rm = tested[tested.visit_date < '2025-12-01'].merge(com[['community_id', 'region_id']], on='community_id', suffixes=('', '_c'))
+rm = rm.assign(ym=rm.visit_date.dt.strftime('%Y-%m')).groupby(['region_id', 'ym']).agg(posn=('pos', 'sum'), tests=('pos', 'size')).reset_index()
+mcx = T['monthly_counts'].rename(columns={'year_month': 'ym'}).assign(arf=lambda d: d.arf_cases.astype(int))
+rm = rm.merge(mcx[['region_id', 'ym', 'arf']], on=['region_id', 'ym']).sort_values(['region_id', 'ym'])
+rm['arf0'] = rm.arf
+tw = lambda s, d: (lambda r: r - r.groupby(d.ym).transform('mean'))(s - s.groupby(d.region_id).transform('mean'))
+P0, T0, A0 = tw(rm.posn.astype(float), rm), tw(rm.tests.astype(float), rm), tw(rm.arf0.astype(float), rm)
+beyond = P0 - (P0 * T0).sum() / (T0 * T0).sum() * T0
+cells = tested[tested.visit_date < '2025-12-01'].assign(ym=lambda d: d.visit_date.dt.strftime('%Y-%m')).groupby(['community_id', 'ym']).pos.agg(['sum', 'size'])
+cells = cells[cells['size'] >= 5]
+pp = cells['sum'].sum() / cells['size'].sum()
+disp = (((cells['sum'] - cells['size'] * pp) ** 2) / (cells['size'] * pp * (1 - pp))).sum() / (len(cells) - 1)
+check('C5', 'same-month positives vs ARF r: raw, beyond test volume; positivity dispersion ratio (1 = chance)',
+      (round(float(np.corrcoef(P0, A0)[0, 1]), 2), round(float(np.corrcoef(beyond, A0)[0, 1]), 2), round(float(disp), 2)),
+      (0.44, -0.01, 0.99))
+
 print(f"\n{'ALL CLAIMS VERIFIED' if not failures else 'FAILED: ' + ', '.join(failures)}")
 sys.exit(1 if failures else 0)

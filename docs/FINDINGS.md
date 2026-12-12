@@ -21,10 +21,14 @@ The short version: about ten effects in this dataset are large and survive testi
 | Clinic recall upgrade (R16, 2017) | **+11.52 pp** 95% CI [+6.31, +17.02] | 1,383 pt-yrs | Same design and the same caveat |
 | Notification-change artefact | **+106% vs +23%** elsewhere | 3,840 region-months | A recording artefact, not disease. Kills any naive trend claim |
 | Communities gone quiet on testing | **88 community-months** in 26 communities | 43 communities with tests | Volume against each community's own median **for the same season**, partial final month excluded. 41 wet-season, 47 dry |
+| **Positives left untreated, by pathway** | **13.4% lab vs 7.4% PoCT** | 4,885 positives | Rollout communities drop from 13.4% to 7.4% when the analyser arrives; never-PoCT communities stay at 13.2% over the same years (`analysis/10`) |
+| **Untreated positive → ARF within 6 weeks** (register patients) | **40% (10/25) vs 18.7% (38/203)**, Fisher p=0.020 | 228 positives | Small numbers: 10 events, one of a handful of comparisons. A lead, not a proof. Only register patients' ARF is visible |
 | Duplicate messages in the raw HL7 feed | **39** of 6,239 | 6,200 runs | Byte-identical resends, 14 of them positives. De-duplicate on `MSH-10`; every field then matches the CSV |
 | Untreated positives | **503** | — | 55 referred, 36 followed up |
 | Abandoned unresolved tests | **30** | — | 1 retested, 12 treated anyway |
 | PoCT access gap | **48.5%** of eligible visits | 11,509 | No analyser available; falls back to the 84 h path |
+
+**The care cascade is the finding that takes it further.** The analyser's value in this data isn't the two days it saves: among register patients, same-day and 1–7-day treatment are followed by ARF equally often (18.4% vs 19.0%). What goes with ARF is not being treated at all (40% vs 18.7%, small numbers), and the analyser nearly halves untreated positives (13.4% → 7.4%, flat at 13.2% where it never arrived). That's the case for closing the loop on every positive result.
 
 The rollout diff-in-diff is the headline. It is the literal Silver ask, it has a never-treated control group, and the control group stays flat. Two caveats to say with it:
 - The control group is **5 communities**. 21 never got PoCT, but 16 are outside the trial with no visits.
@@ -51,6 +55,9 @@ Each of these is a project worth building once and then throwing away. Permutati
 | Same, below-80% binary | 44,461 patient-years | **OR 0.888** [0.808, 0.977] | wrong direction |
 | "Carditis predicts RHD" | χ²=1.1 on 1 df | 47.4% vs 46.2% | absent |
 | "Expired tubes cause failures" | run date vs tube expiry | **0 runs** on expired tubes | no cases |
+| "Faster treatment prevents ARF" | register patients, same-day vs 1–7 days | **18.4% vs 19.0%**, p=1.0 | no signal: what matters is being treated at all |
+| "Strep A positives predict ARF" | region-months, region and month means removed | r=+0.44 raw, **−0.01** beyond test volume; as strong backwards in time | test volume, not early warning |
+| "Build an outbreak alarm" | community-month positivity dispersion | ratio **0.99** | chance: every alert would be false |
 | "Account for the wet season" (positivity) | wet vs dry positivity | **+0.5 pp** [−1.3, +2.4] | no seasonality in positivity |
 | "Account for the wet season" (volume) | wet vs dry tests per month | **1.40×** | real, and it matters: an all-year quiet-site baseline flagged 82 dry months against 41 wet, so the rule now compares like seasons |
 | "PoCT access is worse in Very Remote" | χ²=5.0 on 1 df, n=11,509 | 50.0% vs 47.8% | significant, trivial |

@@ -21,6 +21,7 @@ The `-I` flag runs Python in isolated mode, so nothing is imported from the data
 | `06_treatment_chain.py` | Days to treatment by test type, treatment rates among positives, follow-up completion, the untreated-positive and abandoned-test counts |
 | `07_adherence_continuous.py` | Continuous time-ordered logistic regression of recurrence on adherence, days-late distributions, missingness by region and year |
 | `08_rollout_did_quiet_sites.py` | Rollout diff-in-diff against the 5 never-PoCT communities with a community-level bootstrap, wet-season test (positivity and volume), season-matched quiet-site flags, clinic-month reliability flags with correction |
+| `10_care_cascade.py` | Care cascade by pathway and by rollout period, ARF after treated vs untreated and same-day vs delayed positives (register patients, Fisher exact), positives-vs-ARF correlation with region and month means and test volume removed, positivity dispersion |
 | `09_hl7_feed_integrity.py` | Duplicate messages in the raw HL7 feed, and a field-by-field check of the de-duplicated feed against `gas_poct_runs.csv` |
 | `../scripts/verify_findings.py` | Re-checks every numbered claim in [data-findings.md](data-findings.md) and prints PASS/FAIL per ID (needs pandas) |
 
