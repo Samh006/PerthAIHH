@@ -286,6 +286,22 @@ export default function ClinicWorkspace() {
             height={200}
           />
         </Card>
+
+        {/* a teammate's offline trainer; relative link so it works under the Pages base path */}
+        <Card className="card">
+          <div className="row spread" style={{ gap: 12 }}>
+            <div className="stack" style={{ gap: 2 }}>
+              <strong>Practise a run on the analyser</strong>
+              <span className="small muted">
+                A 3D bench trainer, including what to do with an invalid result. In this data,
+                30 invalid runs were abandoned, with only 1 retested.
+              </span>
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <a href="../trainer/">Open the trainer</a>
+            </Button>
+          </div>
+        </Card>
       </div>
     </TooltipProvider>
   );
