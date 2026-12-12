@@ -1,0 +1,17 @@
+[project]
+name = "signalscan"
+version = "0.1.0"
+description = "Tell signal from noise in an observational dataset before you build on it"
+readme = "signalscan/README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.24", "pandas>=2.0", "scipy>=1.10"]
+
+[project.scripts]
+signalscan = "signalscan.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["signalscan*"]
