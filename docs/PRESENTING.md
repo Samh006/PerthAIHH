@@ -86,11 +86,12 @@ The projector shows each team's commit count through the day (never the address)
 - *Where are the hotspots?* "There aren't any. Community differences are 0.88× chance, and ranking communities is against the rules anyway. We show each clinic against its own past."
 - *What about housing, water, showers?* "They matter most in real life, and this data has no measure of them. The modelled housing upgrade points the right way but isn't provable. So in our design, a repeat positive in a household triggers environmental health: a fix, not a prediction."
 
-**Ask the specialist (before 14:30):**
-1. Does "being treated at all, not speed" match what you see?
-2. Should an untreated positive for someone already on the register also go to the register coordinator?
-3. Is a repeat positive in a household the right trigger for environmental health, and who in the community decides?
-4. What wording would feel blaming?
+**The specialist session (about 12:50) is done.** What they raised (rain, hotspots, prediction, conditions at home) and what each one changed is in the README under "What we heard from the specialist, and what we changed".
+
+**Say it out loud in the demo.** "Safe and respectful" scores perspectives *sought during the day*, so one sentence is worth it:
+> "A specialist told us conditions at home drive Strep A. The data can't see them, so we designed the fix in: a repeat positive in a household brings in environmental health."
+
+If there's time, a technical mentor could still sanity-check two things: the wording on the nurse's list, and "being treated at all, not speed".
 
 Have the site already open on `localhost` with the tabs loaded (Did testing help, Close the loop), because of the 15-second HDMI rule. It is a static export, so `cd web && npx serve out` works with no build step and no network.
 

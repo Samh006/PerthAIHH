@@ -328,11 +328,11 @@ export default function LoopPage() {
           answers a repeat infection with a fix, not a prediction.
         </p>
         <p className="small muted">
-          Open questions we are taking to the domain specialist: for people already on the
-          register, where the stakes are highest, should an untreated positive also go to
-          the register coordinator who already manages their care? And is a repeat positive
-          in a household the right trigger for environmental health, and who in the
-          community should decide that?
+          The conditions-at-home step came from our session with a domain specialist on the
+          day. Still open, and for the community rather than for us: for people already on
+          the register, where the stakes are highest, should an untreated positive also go
+          to the register coordinator who already manages their care? And who in a
+          community should decide when environmental health is brought in?
         </p>
       </section>
     </div>

@@ -77,6 +77,23 @@ Full audit, with every test and sample size: **[docs/FINDINGS.md](docs/FINDINGS.
 8. No **wet-season correction to positivity**, because we checked and there is none: +0.5 pp, 95% CI [−1.3, +2.4]. Testing **volume** is seasonal, though (wet months average 1.4× dry), so the quiet-site rule compares each community with its own same-season months.
 9. No **claim about the last fortnight**. The data stop on 2025-12-15, so December 2025 is a half month and is left out of volume comparisons.
 
+## What we heard from the specialist, and what we changed
+
+We met a domain specialist at about 12:50 on the day. They pointed us to four things, and each one changed the work:
+
+| What we heard | What the data said | What we changed |
+|---|---|---|
+| Infection shoots up when the rain comes; look at weather and temperature, and a predictive model | The wet season brings 1.4× the tests, nearly the same every year, but positivity doesn't move. Calendar month explains 90% of volume. | The site shows season as a driver of **workload**, and plans for it. We built no rain model, and say why. |
+| Identify hotspots from the data you have | Community differences are 0.88× chance; remote and very remote are identical. | A "Find the hotspots" card under *Tempting, and false*. No hotspot map, which also keeps us clear of ranking communities. |
+| Maybe predict the future | Each clinic's tests next month can be forecast from its own same-season months; positives can't. | The nurse's list now shows expected tests and analyser cartridges for next month. |
+| Overcrowding, sub-standard housing, safe water, showers and utilities drive Group A Strep | The data has no household measures. The modelled housing upgrade points the right way but isn't provable. Infection doesn't recur in the same people beyond chance. | A "Conditions at home" section, and a design step: with real, community-governed data, a repeat positive in a household brings in environmental health. A fix, not a prediction. |
+
+The biggest effect on the project: the specialist's emphasis on conditions at home moved us from asking *what can we predict about people* to *what can the service fix*.
+
+**Still open, and for the community rather than for us:**
+- For people already on the register, should an untreated positive also go to the register coordinator who manages their care?
+- Who in a community should decide when environmental health is brought in?
+
 ## Human sign-off
 
 | Output | Who says yes | When |
