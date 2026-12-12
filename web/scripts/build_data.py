@@ -677,7 +677,7 @@ def mentor_questions(ds: Dataset, full: pd.DataFrame) -> dict:
     cm = full.groupby(["community_id", "ym"]).size().unstack(fill_value=0)
     cp = full.groupby(["community_id", "ym"])["positive"].sum().unstack(fill_value=0)
     cols = list(cm.columns)
-    e = {"flat": [], "season": [], "pflat": [], "pseason": []}
+    e = {"flat": [], "season": [], "lastyr": [], "pflat": [], "pseason": []}
     expected = {}
     names = full.drop_duplicates("community_id").set_index("community_id")["community_name"]
     runs_per_test = len(ds.runs) / int((full["test_type"] == "PoCT").sum() or 1)
@@ -691,6 +691,9 @@ def mentor_questions(ds: Dataset, full: pd.DataFrame) -> dict:
             ss = [x for x in prior if wet_m(x) == wet_m(m)]
             e["flat"].append(abs(row[prior].mean() - row[m]))
             e["season"].append(abs(row[ss].median() - row[m]))
+            # the method a clinic manager would reach for first, and the worst
+            ly = f"{int(m[:4]) - 1}{m[4:]}"
+            e["lastyr"].append(abs(row[ly] - row[m]) if ly in prior else np.nan)
             e["pflat"].append(abs(cp.loc[cid, prior].mean() - cp.loc[cid, m]))
             e["pseason"].append(abs(cp.loc[cid, ss].median() - cp.loc[cid, m]))
         wet_hist = [x for x in span if wet_m(x)]
@@ -746,7 +749,10 @@ def mentor_questions(ds: Dataset, full: pd.DataFrame) -> dict:
                      "max": r(cg["sum"].div(cg["size"]).max() * 100), "communities": int(len(cg)),
                      "remote": r(rem.get("Remote")), "veryRemote": r(rem.get("Very Remote"))},
         "forecast": {"testsFlat": r(np.mean(e["flat"]), 2), "testsSeason": r(np.mean(e["season"]), 2),
+                     "testsLastYear": r(np.nanmean(e["lastyr"]), 2),
                      "posFlat": r(np.mean(e["pflat"]), 2), "posSeason": r(np.mean(e["pseason"]), 2),
+                     "n": int(len(e["flat"])),
+                     "meanPositives": r(cp[[m for m in cols if m.startswith("2025")]].values.mean(), 1),
                      "meanTests": r(cm[[m for m in cols if m.startswith("2025")]].values.mean(), 1),
                      "expected": expected},
         "programmes": programmes,

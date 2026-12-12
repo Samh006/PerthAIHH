@@ -1,6 +1,7 @@
 import { BarList, Forest, Scatter } from "@/components/Charts";
 import { Tile } from "@/components/Kpi";
 import OpenLoops from "@/components/OpenLoops";
+import Forecast from "@/components/Forecast";
 import { Verdict } from "@/components/Verdict";
 import { cascade, communities } from "@/lib/data";
 import { n } from "@/lib/format";
@@ -215,14 +216,16 @@ export default function LoopPage() {
           </p>
         </div>
         <section className="tiles">
-          <Tile value={`${cascade.forecast.testsSeason}`} unit="tests"
-                label={`Typical forecast error for next month's tests, using the same season (flat average: ${cascade.forecast.testsFlat}; a clinic averages ${cascade.forecast.meanTests})`}
-                accent="var(--series-1)" />
-          <Tile value={`${cascade.forecast.posSeason} vs ${cascade.forecast.posFlat}`}
-                label="Same for positives: barely better than a flat line" />
           <Tile value={`${Math.round(cascade.season.r2 * 100)}%`}
-                label="Of the month-to-month change in testing explained by the calendar alone" />
+                label="Of the month-to-month change in testing explained by the calendar alone"
+                accent="var(--series-1)" />
+          <Tile value={`${cascade.forecast.meanTests}`} unit="tests"
+                label="What a typical clinic does in a month, for scale" />
+          <Tile value={`${cascade.forecast.n}`}
+                label="Clinic-months the forecasts were tested against" />
         </section>
+
+        <Forecast f={cascade.forecast} />
         <div className="grid2">
           <div className="callout good">
             <div className="row" style={{ gap: 10 }}><strong>Workload: yes</strong><Verdict v="signal" /></div>
