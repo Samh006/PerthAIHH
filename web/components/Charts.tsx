@@ -123,41 +123,34 @@ export function Dumbbell({
           After allowing for syndrome
         </span>
       </div>
-      <svg viewBox={`0 0 100 ${data.length * rowH + 16}`} preserveAspectRatio="none"
-           style={{ height: data.length * rowH + 16 }} role="img"
-           aria-label="Raw against adjusted difference in positivity for each presenting feature">
-        <line x1={zero} x2={zero} y1={0} y2={data.length * rowH}
-              stroke="var(--axis)" strokeWidth={0.25} vectorEffect="non-scaling-stroke" />
+      {/* Laid out in HTML, not a stretched SVG: a viewBox scaled only on x
+          turns the circles into flat slivers, and ran the plot under the value
+          labels. Each part now gets its own grid column. */}
+      <div className="dumb">
         {data.map((d, i) => {
-          const y = i * rowH + rowH / 2;
           const on = hover === i;
+          const a = Math.min(x(d.raw), x(d.adj));
+          const b = Math.max(x(d.raw), x(d.adj));
           return (
-            <g key={d.label} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-              <rect x={0} y={i * rowH} width={100} height={rowH} fill="transparent" />
-              <line x1={x(d.raw)} x2={x(d.adj)} y1={y} y2={y}
-                    stroke="var(--axis)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
-              <circle cx={x(d.raw)} cy={y} r={on ? 1.4 : 1.1} fill="var(--series-2)"
-                      stroke="var(--surface-1)" strokeWidth={0.3} vectorEffect="non-scaling-stroke" />
-              <circle cx={x(d.adj)} cy={y} r={on ? 1.4 : 1.1} fill="var(--series-1)"
-                      stroke="var(--surface-1)" strokeWidth={0.3} vectorEffect="non-scaling-stroke" />
-            </g>
+            <div key={d.label} className={`dumbrow${on ? " on" : ""}`}
+                 onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+              <span className="dumblabel">{d.label}</span>
+              <span className="dumbtrack">
+                <span className="dumbzero" style={{ left: `${zero}%` }} />
+                <span className="dumbconn" style={{ left: `${a}%`, width: `${b - a}%` }} />
+                <span className="dumbdot raw" style={{ left: `${x(d.raw)}%` }}
+                      title={`Raw ${format(d.raw)}`} />
+                <span className="dumbdot adj" style={{ left: `${x(d.adj)}%` }}
+                      title={`Adjusted ${format(d.adj)}`} />
+              </span>
+              <span className="dumbval">
+                <span style={{ color: "var(--series-2)" }}>{format(d.raw)}</span>
+                <span className="muted"> &rarr; </span>
+                <span style={{ color: "var(--series-1)", fontWeight: 650 }}>{format(d.adj)}</span>
+              </span>
+            </div>
           );
         })}
-      </svg>
-      <div style={{ marginTop: -(data.length * rowH + 16), position: "relative", pointerEvents: "none" }}>
-        {data.map((d, i) => (
-          <div key={d.label} style={{
-            height: rowH, display: "flex", alignItems: "center",
-            justifyContent: "space-between", padding: "0 2px", fontSize: 13,
-          }}>
-            <span style={{ fontWeight: 520 }}>{d.label}</span>
-            <span className="small" style={{ fontVariantNumeric: "tabular-nums" }}>
-              <span style={{ color: "var(--series-2)" }}>{format(d.raw)}</span>
-              {"  →  "}
-              <span style={{ color: "var(--series-1)", fontWeight: 650 }}>{format(d.adj)}</span>
-            </span>
-          </div>
-        ))}
       </div>
       <div style={{ height: 4 }} />
     </div>
@@ -176,7 +169,9 @@ export function LineChart({
 }) {
   const yFormat = (v: number) => fmtVal(v, fmt);
   const [idx, setIdx] = useState<number | null>(null);
-  const W = 720, H = height, P = { t: 12, r: 64, b: 26, l: 44 };
+  // r must fit the longest series name, which is direct-labelled at the line
+  // end instead of carried by a legend. Too small and the name is clipped.
+  const W = 720, H = height, P = { t: 12, r: 108, b: 26, l: 44 };
 
   const ys = series.flatMap((s) => s.points.map((p) => p.y));
   const hi = Math.max(...ys, 0), lo = Math.min(...ys, 0);

@@ -43,6 +43,24 @@ Eight metrics, all **service measures** — testing reach, result speed, treatme
 
 Wheel zoom is off until you click the map, so the page still scrolls normally on a laptop.
 
+## Checking it renders
+
+`playwright` is a dev dependency, used to load the built site in headless
+Chromium and check what actually appears: map size, tile and marker counts,
+console errors, label collisions, horizontal overflow. Two of the bugs in this
+app's history were invisible to typechecking and to the build, and only a real
+browser caught them.
+
+```bash
+npx playwright install chromium   # one-off, ~100 MB
+```
+
+Installing the npm package also downloads browsers by default. To skip that:
+
+```bash
+PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install
+```
+
 ## Design
 
 Palette is the validated reference instance from the `dataviz` skill, run through its checker:

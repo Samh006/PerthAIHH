@@ -202,7 +202,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 }
 
 /* ---- map ---- */
-.maparea { position: relative; height: min(620px, 72vh); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--ring); }
+/* The height lives on the wrapper. Leaflet adds .leaflet-container to the same
+   element as .maparea, and its own height:100% would otherwise win on source
+   order and resolve against nothing, collapsing the map to its border. */
+.mapwrap { position: relative; height: min(620px, 72vh); }
+.maparea { position: relative; height: 100%; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--ring); }
 .leaflet-container { height: 100%; width: 100%; background: var(--plane); font-family: var(--sans); }
 .leaflet-popup-content-wrapper { border-radius: var(--radius); }
 .legend {
@@ -242,7 +246,6 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .tableview[open] > summary { margin-bottom: 8px; }
 
 /* Shown until Leaflet has initialised, so the map area is never a blank box. */
-.mapwrap { position: relative; }
 .mapfallback {
   position: absolute; inset: 0; display: grid; place-items: center;
   pointer-events: none; border-radius: var(--radius);
@@ -250,3 +253,33 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   background: var(--plane);
 }
 .seg button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Dumbbell: label | plot | value, so a mark can never sit under its label. */
+.dumb { display: flex; flex-direction: column; }
+.dumbrow {
+  display: grid; grid-template-columns: minmax(150px, 304px) 1fr minmax(120px, max-content);
+  align-items: center; gap: 14px; min-height: 34px; padding: 3px 2px; border-radius: 6px;
+}
+.dumbrow.on { background: var(--plane); }
+.dumbtrack { position: relative; height: 34px; }
+.dumbzero {
+  position: absolute; top: 4px; bottom: 4px; width: 1px;
+  background: var(--axis); transform: translateX(-0.5px);
+}
+.dumbconn {
+  position: absolute; top: 50%; height: 2px; background: var(--axis);
+  transform: translateY(-50%); border-radius: 2px;
+}
+.dumbdot {
+  position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 999px;
+  transform: translate(-50%, -50%); border: 2px solid var(--surface-1);
+}
+.dumbdot.raw { background: var(--series-2); }
+.dumbdot.adj { background: var(--series-1); }
+.dumblabel { font-size: 13px; font-weight: 520; }
+.dumbval { font-size: 12.5px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+@media (max-width: 640px) {
+  .dumbrow { grid-template-columns: 1fr; height: auto; padding: 8px 2px; gap: 4px; }
+  .dumbtrack { height: 22px; }
+  .dumbval { text-align: left; }
+}

@@ -74,11 +74,15 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
         center: AUS_CENTER,
         zoom: 4,
         minZoom: 3,
-        maxBounds: AUS_BOUNDS,
-        maxBoundsViscosity: 0.9,
+        // padded, so panning does not fight the edge of the fitted view
+        maxBounds: L.current.latLngBounds(AUS_BOUNDS).pad(0.25),
+        maxBoundsViscosity: 0.75,
         scrollWheelZoom: false,
         worldCopyJump: false,
       });
+      // Frame Australia rather than trusting a fixed zoom: the container is
+      // responsive, so a fixed zoom leaves most of the view as ocean.
+      map.current.fitBounds(AUS_BOUNDS, { padding: [10, 10] });
 
       const tiles = L.current.tileLayer(
         "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
