@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en-AU"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Care Quest Australia • Hack for Hearts</title>
+<style>
+*{box-sizing:border-box} :root{--i:#251937;--p:#fff8f0;--m:#b3f5d2;--a:#ffd67a}
+body{margin:0;background:#71dce6;color:var(--i);font:600 18px/1.4 "Trebuchet MS",Arial,sans-serif;min-height:100svh;display:flex;flex-direction:column}
+canvas{image-rendering:pixelated}#land{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+header,footer,.row,button,.brand,.tray{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,footer{background:var(--i);color:var(--p);justify-content:space-between;padding:10px 5vw}
+.brand,footer,.tag,.stat{font:bold 16px/1.4 Consolas,monospace;letter-spacing:1px;text-transform:uppercase}
+.brand{font-size:20px;letter-spacing:1.5px}svg{width:26px;height:26px;flex:none;vertical-align:middle}
+button{cursor:pointer;font:900 1.06rem/1.25 "Trebuchet MS",Arial,sans-serif;color:var(--i);border:3px solid var(--i);border-radius:14px;background:var(--p);min-height:52px;min-width:48px;justify-content:center;padding:10px 18px;box-shadow:0 5px var(--i),inset 0 -5px #2519371a;touch-action:manipulation;gap:10px;flex-wrap:nowrap}
+button:hover{filter:brightness(1.06)}button:active{box-shadow:0 2px var(--i)}button:focus-visible{outline:4px solid #5821bf;outline-offset:4px;box-shadow:0 0 0 5px white}
+header button,footer button{color:var(--p);background:transparent;box-shadow:none;border:2px solid #827593;padding:6px 14px;min-height:48px;font-size:1rem}
+header button:hover,footer button:hover{background:#49375e}footer button{border:none;padding:0 4px}
+main{margin:auto;width:min(1120px,94%);padding:28px 0;outline:none}
+h1,h2,p{margin:0}h1,h2{font:1000 clamp(1.8rem,4vw,3rem)/1.12 "Arial Black",Arial,sans-serif;letter-spacing:-.04em}h2{font-size:1.55rem}
+.hero{display:grid;grid-template-columns:53% 47%;align-items:center;text-align:center}
+.logo{width:100%;max-width: min(580px,75vh);display:block;margin:auto}
+.buddy{width:100%;animation:float 3.5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.start{margin:18px auto 20px;background:var(--a);font:bold 1.75rem "Arial Black",Arial,sans-serif;width:min(340px,90%);padding:14px;border:4px solid;border-radius:18px;box-shadow:0 7px var(--i),inset 0 5px #fff3b0,inset 0 -7px #f6a94c;text-transform:uppercase;letter-spacing:1px}
+.note{font-size:1rem;max-width:390px;margin:auto;padding:9px 15px;border-radius:14px;background:#fff8f0ee}
+.panel,dialog{padding:clamp(18px,3vw,36px);border:4px solid var(--i);border-radius:25px;background:var(--p);box-shadow:0 8px var(--i);color:var(--i)}
+.stack{display:grid;gap:20px;align-content:center;min-width:0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center}
+.between{justify-content:space-between}.center{justify-content:center;text-align:center}
+.gold{background:var(--a)}.mint{background:var(--m)}.dark{background:var(--i);color:var(--p)}
+.tag{background:var(--i);color:var(--m);padding:7px 13px;border-radius:9px;display:inline-block}
+.map{position:relative;background:radial-gradient(#449faa55 1px,transparent 2px) 0 0/18px 18px,#a6ebef;border:3px solid;border-radius:18px}
+.map>svg{width:100%;height:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);padding:8px;border-radius:50%;width:55px;font-size:1.35rem}
+.pin:hover,.pin:active{transform:translate(-50%,-50%)}
+.choice{text-align:left;justify-content:flex-start;font-size:1.2rem;padding:14px;gap:14px}
+.num{display:grid;place-items:center;border-radius:12px;width:40px;height:40px;background:var(--i);color:white;flex:none}
+small{display:block;font:600 1rem/1.45 "Trebuchet MS",Arial,sans-serif}
+.choice>svg:last-child{margin-left:auto}
+.card{padding:16px;border-radius:14px;background:#e4f8ed;border:2px solid}
+.narrow{max-width:780px;margin:auto}
+.medal{display:inline-grid;place-items:center;background:var(--a);color:var(--i);width:52px;height:52px;border:3px solid;border-radius:50%;box-shadow:inset 0 0 0 4px #fff0bb,0 3px var(--i)}
+.empty{background:#e1dae7;box-shadow:none}
+footer{font-size:.875rem;padding-block:6px}footer .row{gap:22px}footer b{color:var(--m)}
+dialog{width:min(520px,94vw);font-size:1.1rem}dialog::backdrop{background:#251937aa}
+.sr{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#board{width:min(90vw,37vh,340px);display:block;border:4px solid var(--p);border-radius:12px;max-width:100%}
+.play{display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap;padding:15px}
+.controls{width:min(100%,304px)}.controls button{flex:1;padding:10px}
+#timer{font:bold 2.5rem Consolas,monospace;color:var(--m)}
+@media(max-width:760px){
+body{font-size:16px}header,footer{padding:7px 3vw;gap:6px}.brand{font-size:15px;gap:7px}header button{padding:6px}header .row{gap:6px}header span.label{display:none}
+main{padding:18px 0}.split,.hero{grid-template-columns:100%;gap:14px}.map{order:2;max-width:390px;width:100%;margin:auto}.hero .buddy{grid-row:1;width:min(58vw,29vh);margin:auto}.logo{width:min(94%,54vh)}.start{font-size:1.35rem;margin:12px auto 16px;padding:9px}.note{font-size:.92rem}
+footer .row{gap:10px}footer{font-size:12px;letter-spacing:0}.choice{font-size:1.05rem}.stack{gap:15px}.play{gap:8px}.controls{gap:10px}.controls .row{gap:7px}#timer{font-size:1.7rem}
+}
+main:has(.sim){padding:12px 0 17px;width:min(1050px,96%)}
+.sim{padding:16px 22px;display:grid;gap:15px}
+.sim h1{font-size:clamp(1.6rem,3vw,2rem)}
+.sim h2{font-size:1.6rem}
+.sim button{min-height:48px;padding:7px 13px;font-size:1.03rem;box-shadow:0 3px var(--i)}
+.sim button:focus-visible{outline-color:#6423cc;z-index:4}
+.sim button:disabled{background:#ece8e6;color:#51495b;border-color:#978e9b;box-shadow:none;cursor:default;filter:none}
+.sim button:disabled .num{background:#635b70}
+.simgrid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.world,.options{display:grid;gap:12px;align-content:center}
+.map{overflow:hidden}
+.map>svg{display:block}
+.spot{display:grid;gap:0;border-radius:13px;position:absolute;transform:translate(-50%,-50%);line-height:1.1}
+.spot span{font-size:.88rem}
+.selected{outline:4px solid #7040cc;outline-offset:2px;background:#ffd67a}
+.bug{position:absolute;display:inline-grid;place-items:center;transform:translate(-50%,-50%);height:18px;width:18px;background:#db69ad;border:2px solid var(--i);border-radius:45%;box-shadow:0 -4px 0 -2px var(--i),0 4px 0 -2px var(--i),4px 0 0 -2px var(--i),-4px 0 0 -2px var(--i);animation:wobble 2s ease-in-out infinite}
+.bug:not(.cared):after{content:'';width:3px;height:5px;background:var(--i);box-shadow:6px 0 var(--i);margin-right:6px}
+.bug.cared{background:var(--m);box-shadow:none;border-radius:50%;color:var(--i);font:900 12px/1 Arial}
+@keyframes wobble{50%{transform:translate(-50%,-65%) rotate(13deg)}}
+.busy{position:absolute;bottom:9px;left:9px;background:var(--i);color:var(--a);border-radius:8px;padding:5px 11px;font-size:.93rem}
+.zones,.results{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.zones button{display:grid;gap:0;padding:4px}
+.local,.forecast{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap}
+.local{font-size:1rem;padding:7px 12px;background:#ece8fb;border-radius:10px}
+.local .bug{position:relative;vertical-align:middle;transform:none;animation:none;margin-right:8px}
+.options .act{padding:10px 13px;min-height:72px}
+.options .act:not(:disabled):hover{background:#dafce9}
+.options .act small{margin-top:2px}
+.forecast{background:var(--i);color:var(--p);padding:12px 16px;border-radius:14px}
+.forecast small{color:var(--m)}
+.forecast button{box-shadow:0 3px #917950}
+.trend{display:flex;height:42px;align-items:flex-end;gap:3px;min-width:76px;padding:4px 8px;background:#443658;border-radius:6px;justify-content:center}
+.trend i{width:7px;background:#b3f5d2;border-radius:2px}
+.trend i:last-child{background:var(--a)}
+.results b{background:var(--m);padding:10px;border-radius:12px;text-align:center}
+.results b:nth-child(2){background:var(--a)}
+@media(max-height:820px) and (min-width:761px){
+main:has(.sim){max-width:960px}.sim{gap:11px;padding:12px 18px}.options,.world{gap:9px}.options .act{min-height:62px;padding:6px 11px}.map>svg{max-height:305px}.forecast{padding:8px 13px}
+}
+@media(max-width:760px){
+.simgrid{grid-template-columns:1fr;gap:16px}.world .map{order:0}.sim{padding:12px;gap:13px}.sim .row{gap:8px}.sim .top{gap:10px}.sim h1{font-size:1.3rem}.sim button{padding:6px 9px}.sim .spot{font-size:.9rem;padding:4px}.spot span{font-size:.76rem}.bug{height:14px;width:14px}.local{font-size:.85rem;padding:7px}.options .act{min-height:58px}.trend{display:none}.forecast{justify-content:center;text-align:center;position:sticky;bottom:4px;z-index:5;padding:8px 4px}.forecast small{font-size:.85rem}.forecast b{font-size:1rem}.busy{font-size:.78rem}.options{gap:9px}.sim small{font-size:.9rem}.options button{scroll-margin-bottom:140px}
+}
+.moves{font-size:.95rem;background:#d6f9df;text-align:center;border-radius:10px;padding:3px 8px}
+@media(max-width:760px){.forecast{position:static}.sim .top>div:last-child{width:100%;justify-content:space-between}.world{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header><div class="brand" id="brand"></div><div class="row" id="nav"></div></header>
+<canvas id="land" aria-hidden="true"></canvas><main tabindex="-1"></main><footer></footer>
+<dialog id="pop"></dialog><div class="sr" role="status" id="live"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),main=$('main'),pop=$('dialog'),ink='#251937',paper='#fff8f0';
+const paths={
+heart:'M2 5H5V3H10V5H14V3H19V5H22V13H20V15H18V17H16V19H14V21H10V19H8V17H6V15H4V13H2Z',
+help:'M9 9a3 3 0 1 1 4 3q-1 0-1 2M12 17v.3M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+off:'M3 9H7L12 5V19L7 15H3ZM16 10L21 15M21 10L16 15',on:'M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18',
+go:'M9 5L16 12L9 19',back:'M20 12H4M10 6L4 12L10 18',play:'M6 3L21 12L6 21Z',
+A:'M3 4H21V17H11L6 21V17H3ZM8 9H16M8 13H13',B:'M12 2Q5 11 5 15A7 7 0 0 0 19 15Q19 11 12 2ZM9 15Q9 17 11 18',
+C:'M5 7H2V3M3 7A10 10 0 1 1 3 16M8 12L11 15L16 10',tick:'M4 12L10 18L21 6',
+ticket:'M2 5H22V9A3 3 0 0 0 22 15V19H2V15A3 3 0 0 0 2 9ZM15 6V8M15 11V13M15 16V18',
+star:'M12 2L15 9H22L17 14L19 21L12 17L5 21L7 14L2 9H9Z',reset:'M4 9H10M4 9V3M4 9A9 9 0 1 1 4 16'};
+function icon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3" '+(k==='heart'?'fill="#ff7393"':k==='play'?'fill="currentColor"':'stroke="currentColor" fill="none"')+' d="'+paths[k]+'"/></svg>'}
+$('#brand').innerHTML=icon('heart')+' Hack for Hearts';
+// Pixel scenery and sprite drawing
+function brush(c,w,h){
+ c.width=w;c.height=h;let g=c.getContext('2d');
+ function r(x,y,a,b,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(a),Math.round(b))}
+ function oval(x,y,a,b,col){for(let j=-b;j<=b;j++){let t=Math.round(a*Math.sqrt(1-j*j/(b+.25)**2));r(x-t,y+j,2*t+1,1,col)}}
+ return [r,oval]
+}
+function landscape(){
+ let h=240,w=Math.ceil(h*innerWidth/innerHeight),[r,o]=brush($('#land'),w,h),seed=15;
+ function rand(n){seed=seed*16807%2147483647;return Math.floor(seed*n/2147483647)}
+ for(let i=0;i<10;i++)r(0,i*17,w,18,['#68d5e8','#72dbea','#7edfeb','#8ae4ee','#95e9ee','#a6efee','#b7f2ee','#c8f6ec','#d6f7e8','#e3f8e2'][i]);
+ function cloud(x,y,s){for(let [d,c] of [[4,'#baebef'],[0,'#fffdf0']]){for(let [a,b,t] of [[0,0,9],[12,-4,15],[28,-1,11],[40,2,8]])o(x+a*s,y+d+b*s,Math.floor(t*s),Math.floor(t*s),c);r(x-10*s,y+d,61*s,8*s,c)}}
+ cloud(-14,46,1);cloud(w*.49,76,.7);cloud(w-48,35,1.25);cloud(w*.18,113,1);cloud(w*.8,126,1);
+ for(let i=0;i<22;i++){let x=rand(w),y=rand(120);r(x,y,1,5,paper);r(x-2,y+2,5,1,paper)}
+ for(let i=-10;i<w+40;i+=32)o(i,179,42,16+rand(20),'#77bdb1');
+ for(let x=0;x<w;x+=4){let y=175+Math.round(Math.sin(x*.042)*10)+rand(3);r(x,y,4,60,'#e89063');r(x,y,4,5,'#ffbe77');r(x,y+12,4,rand(15),'#c8765b')}
+ r(0,197,w,50,'#74be75');r(0,210,w,35,'#419c77');
+ for(let i=0;i<150;i++)r(rand(w),197+rand(30),rand(9)+1,2,'#abdc73')
+ function leaves(x,y,s){for(let j=0;j<12;j++){let a=x+rand(s*2)-s,b=y+rand(s);o(a,b,s,s,'#215965');o(a,b-4,s-1,s-2,'#287f71');o(a-2,b-8,s-3,s-5,'#56ae72');r(a-4,b-s-3,6,2,'#9dd86d')}}
+ for(let side of [0,w]){let d=side?-1:1;for(let i=0;i<95;i++){let x=side+d*(6+Math.floor(Math.sin(i*.055)*4));r(x-6,108+i,12,1,'#623f50');r(x-3,108+i,4,1,'#ad6554');if(i<38)r(side+d*(40-i)-3,111+i,7,2,'#623f50')}
+ leaves(side,84,20);leaves(side+30*d,104,13);leaves(side+13*d,197,17)}
+ for(let i=-5;i<w+12;i+=18)leaves(i,233+rand(9),11);
+ for(let i=0;i<w;i+=12){let y=219+rand(18);r(i,y,2,14,'#164f51');o(i,y,3,3,rand(2)?'#ff8b90':'#fff5bb');r(i-1,y-1,3,3,'#ffb536')}
+}
+onresize=landscape;landscape();
+
+function koala(){
+ let [r,o]=brush($('#ko'),112,112),grey='#a3aec5',light='#c9d5df',shade='#7885a3',pink='#ff98a3';
+ function ball(x,y,a,b,c,d){o(x,y,a+2,b+2,ink);o(x,y,a,b,c);if(d)o(x,y-2,a-1,b-2,d)}
+ o(56,103,42,5,'#275c58');
+ ball(78,76,16,20,'#d77842','#ffc354');r(87,71,6,3,ink);
+ ball(55,79,26,22,shade,grey);o(55,85,17,16,paper);
+ for(let x of [21,89]){
+ ball(x,39,18,19,shade,light);o(x,40,12,13,'#da788b');o(x,42,11,11,'#ffb6ac');
+ r(x-6,22,9,2,paper);r(x-10,24,5,2,paper)
+ }
+ ball(55,43,34,29,shade,grey);o(55,40,32,24,light);
+ for(let i=0;i<3;i++){let x=45+i*6,y=[12,9,12][i];r(x,y,6,8,ink);r(x+2,y+2,4,9,light)}
+ r(36,24,6,2,paper);r(42,22,9,2,paper);
+ for(let x of [38,72]){o(x,44,4,6,ink);r(x-2,40,3,3,'white');r(x,47,2,2,'#96678c');o(x+(x<50?-4:4),53,5,2,pink);r(x-3,32,6,2,shade)}
+ o(55,54,12,11,paper);o(55,47,7,8,ink);r(52,41,5,2,'#625475');r(51,56,9,4,ink);r(53,59,5,3,ink);r(53,58,5,2,'#ff7195')
+ for(let x of [32,78]){ball(x,93,10,10,shade,light);o(x,95,5,4,'#e58b98');for(let i=-1;i<=1;i++)r(x+i*4-1,88,2,3,pink)}
+ for(let [offset,c] of [[2,ink],[0,'#c73565']]){
+ for(let j=0;j<17;j++){let a=[6,8,9,10,10,10,10,10,9,8,7,6,5,4,3,2,1][j];let y=66+j*2;r(55-a*2-offset,y-offset,a*4+1+offset*2,2+offset*2,c);if(!offset&&j<15)r(55-a*2,y,4*a-2,2,'#ff536d')}
+ }
+ r(50,64,11,4,ink);r(52,68,7,2,ink);r(54,70,3,2,ink);r(41,70,7,3,'#ffced0');r(39,73,3,4,'#ffced0')
+ for(let x of [34,76]){ball(x,78,7,7,shade,light);r(x-3,78,2,3,shade);r(x,79,2,3,shade)}
+ for(let [x,y] of [[9,73],[96,11],[103,62],[19,10]])for(let i=-5;i<=5;i++){let a=[4,2,1,0,0,0][Math.abs(i)];r(x-a-1,y+i,2*a+3,2,ink);if(i>-5)r(x-a,y+i,2*a+1,1,'#ffed77')}
+}
+function logo(){
+ let [r]=brush($('#logo'),196,105);
+ let letters={C:'0111110/1100011/1100000/1100000/1100000/1100011/0111110',A:'0011100/0110110/1100011/1100011/1111111/1100011/1100011',R:'1111110/1100011/1100011/1111110/1101100/1100110/1100011',E:'1111111/1100000/1100000/1111110/1100000/1100000/1111111',Q:'0111110/1100011/1100011/1100011/1101011/1100110/0111101',U:'1100011/1100011/1100011/1100011/1100011/1100011/0111110',S:'0111111/1100000/1100000/0111110/0000011/0000011/1111110',T:'1111111/0011100/0011100/0011100/0011100/0011100/0011100',L:'1100000/1100000/1100000/1100000/1100000/1100000/1111111',I:'1111111/0011100/0011100/0011100/0011100/0011100/1111111'};
+ function word(s,x,y,a,b,z,c,d){for(let l of s){letters[l].split('/').forEach((row,j)=>[...row].forEach((bit,i)=>{if(+bit)r(x+i*a-z,y+j*b-z,a+2*z,b+2*z,j>4?d:c)}));x+=a*8}}
+ for(let [s,x,y,a,b] of [['CARE',20,5,5,5],['QUEST',10,46,4.5,5]]){
+ for(let i=4;i>=0;i--)word(s,x,y+i,a,b,3,ink,ink);
+ word(s,x,y,a,b,0,y===5?paper:'#ffdf70',y===5?'#ffd7b5':'#ffa54c')}
+ r(48,89,100,15,ink);r(45,92,106,9,ink);word('AUSTRALIA',62,93,1,1,0,'#b3f5d2','#b3f5d2')
+ for(let x of [21,166]){r(x,95,12,2,ink);r(x+4,91,4,10,ink);r(x+5,93,2,6,paper)}
+}
+const key='careQuestAU-outbreak-2',names=['West','North','East'],badges=['Speak Up','Healthy Habits','Follow-Through'];
+const actions=['Tell a trusted adult','Wash hands together','Cover sores with an adult','Remind a grown-up'];
+const fresh=()=>({day:1,z:names.map(()=>({wait:4,care:0,late:0,well:0,cover:0})),history:[12],blocked:0});
+let sim=fresh(),zone=0,plan=[],done=[],passes=0,storage=true,sound=false,ctx,active=false,paused=false,screen='',report=null;
+function sum(s,k){return s.z.reduce((t,z)=>t+z[k],0)}
+function ill(z){return z.wait+z.care+z.late}
+function sick(s){return s.z.reduce((t,z)=>t+ill(z),0)}
+function busy(s){return (s.day-1)%3}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify({sim,zone,plan,done,passes,report}))}catch{storage=false}
+}
+try{
+ let v=JSON.parse(localStorage.getItem(key));
+ if(v&&v.sim.z.length===3&&Number.isFinite(sick(v.sim)))({sim,zone,plan,done,passes,report}=v)
+}catch{storage=false}
+save();
+function preview(queue=plan){
+ let s=structuredClone(sim),wash=false;
+ for(let [i,k] of queue){
+  let z=s.z[i];
+  if(k===0){let n=Math.min(3,z.wait);z.wait-=n;z.care+=n}
+  if(k===1)wash=true;
+  if(k===2)z.cover=3;
+  if(k===3){z.well+=z.care+z.late;z.care=z.late=0}
+ }
+ let growth=s.z.map((z,i)=>{
+  let risk=z.wait?Math.min(12-ill(z)-z.well,1+Number(i===busy(s))):0;
+  let extra=z.cover?0:Math.max(0,risk-Number(wash));
+  return {risk,extra,blocked:risk-extra}
+ });
+ return {s,growth,wash}
+}
+function tomorrow(queue=plan){
+ let {s,growth}=preview(queue);
+ s.z.forEach((z,i)=>{
+  z.well+=z.late;z.late=z.care;z.care=0;
+  z.wait+=growth[i].extra;z.cover=Math.max(0,z.cover-1);s.blocked+=growth[i].blocked
+ });
+ s.history.push(sick(s));s.day++;
+ return s
+}
+function advance(){
+ if(!sick(sim))return;
+ let next=tomorrow(),g=preview().growth;
+ let gained=[];
+ for(let [,k] of plan){
+  let b=[0,1,1,2][k];if(!done.includes(b)){done.push(b);passes++;gained.push(b)}
+ }
+ report={newCases:g.map(v=>v.extra),better:sum(next,'well')-sum(sim,'well'),blocked:next.blocked-sim.blocked,gained};
+ sim=next;plan=[];zone=bestZone();save();tone(680);mapView();
+ if(sick(sim))summary()
+}
+function bestZone(){return sim.z.map((z,i)=>[z.wait*5+ill(z)+(i===busy(sim)?1:0),i]).sort((a,b)=>b[0]-a[0])[0][1]}
+function can(i,k){
+ let {s,wash}=preview(),z=s.z[i];
+ return [z.wait>0,!wash&&s.z.some(a=>a.wait&&a.cover===0),z.wait>0&&!z.cover,z.care+z.late>0][k]
+}
+function pick(k){
+ if(plan.length>=2||!can(zone,k))return;
+ plan.push([zone,k]);tone(450+80*k);save();refresh(actions[k]+' added.')
+}
+function undo(){let a=plan.pop();if(a)zone=a[0];save();refresh('Last move undone')}
+function select(i){zone=i;save();refresh(names[i]+' selected')}
+
+function tone(n=480){if(!sound)return;try{ctx??=new AudioContext();let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=n;o.type='triangle';g.gain.value=.11;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.22);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.23)}catch{}}
+function btn(label,act,cls='',extra=''){return '<button class="'+cls+'" onclick="'+act+'" '+extra+'>'+label+'</button>'}
+function nav(){
+ $('#nav').innerHTML=btn(icon('help')+'<span class="label">How to play</span>','help()','','aria-label="How to play"')+btn(icon(sound?'on':'off')+'<span class="label">Sound '+(sound?'on':'off')+'</span>','toggleSound()','','aria-label="Sound '+(sound?'on':'off')+'" aria-pressed="'+sound+'"')
+}
+function toggleSound(){sound=!sound;nav();$('#nav button:last-child').focus();tone()}
+function show(name,html,msg=''){
+ screen=name;active=false;nav();main.innerHTML=html;
+ $('footer').innerHTML='<div class="row"><span>'+icon('heart')+' Fictional outbreak</span><b>'+sick(sim)+' sick · '+sum(sim,"well")+' better</b><span>'+done.length+' / 3 badges</span></div>'+(storage?'':'Session only')+btn(icon('reset')+' Reset progress','resetAsk()');
+ main.focus({preventScroll:true});scrollTo(0,0);$('#live').textContent=msg
+}
+function modal(title,body,actions){pause();pop.innerHTML='<div class="stack"><h2>'+title+'</h2>'+body+'<div class="row">'+actions+'</div></div>';pop.showModal()}
+function resetAsk(){modal('New outbreak?','<p>Start again with 12 sick people. This resets your map, badges and arcade passes.</p>',btn('Keep playing','pop.close()','mint')+btn('Start over','restart()'))}
+function restart(){pop.close();sim=fresh();plan=[];zone=0;report=null;done=[];passes=0;save();mapView()}
+function help(){modal('Stop the outbreak','<p>Help all 36 people on a pretend Australian map stay well or get better. Start with 12 sick.</p><p>Pick a zone, then choose up to two moves each day. You can split them between zones. Watch the forecast change, then press Next day.</p><p>People waiting for help can spread the bug. The busy zone has one more chance to spread. In this game, people in care get better over time. A follow-up can help sooner.</p><small>This is a made-up Strep A game. Its numbers and timing are invented. In real life, tell a trusted adult about a sore throat or skin sore. A health worker decides what to check and what care is needed.</small>',btn('Got it','pop.close()','gold'))}
+function home(){show('home','<section class="hero"><div><h1 class="sr">Care Quest Australia</h1><canvas class="logo" id="logo" aria-hidden="true"></canvas>'+btn(icon('play')+(sim.day>1||plan.length?'Continue':'Start'),'mapView()','start')+'<p class="note"><b>Stop the outbreak!</b><br>Help Australia in a pretend Strep A game.</p></div><canvas id="ko" class="buddy" role="img" aria-label="A smiling koala holding a heart"></canvas></section>');logo();koala()}
+const back=btn(icon('back')+'Return to map','mapView()');
+function total(a){return a.reduce((n,x)=>n+x,0)}
+function summary(){
+ let r=report;
+ let lesson=['Tell a trusted adult about a sore throat or skin sore. A health worker can check it.','Washing hands and covering sores can help reduce spread. Still ask for a health check.','Grown-ups and health workers work out the next step together.'];let msg=r.newCases.map((n,i)=>n?names[i]+' +'+n:'').filter(Boolean).join(' · ');
+ modal('Day '+(sim.day-1)+' results','<div class="results"><b>'+r.better+' better</b><b>'+total(r.newCases)+' new</b><b>'+r.blocked+' blocked</b></div><p>'+(msg?'New cases in '+msg+'.':'No new cases today!')+' '+sick(sim)+' people are still sick.</p>'+(r.gained.length?'<div class="card">'+icon('star')+' '+r.gained.map(i=>badges[i]).join(' + ')+'<small>Earned '+r.gained.length+' arcade '+(r.gained.length===1?'pass':'passes')+'. Play whenever you like.</small></div>':'')+'<small>'+hint()+'</small>',btn('Plan day '+sim.day+icon('go'),'pop.close()','gold'))
+}
+function hint(){
+ if(!sum(sim,'wait'))return 'Everyone who is sick has help. Ask about follow-up about follow-up or let the next day come.'
+ if(sim.z[busy(sim)].wait)return names[busy(sim)]+' is busy today. Watch its forecast as you plan.'
+ return 'Try handwashing to slow spread across the map, or tell an adult so people get care.'
+}
+function trend(){
+ if(sim.history.length<2)return '';let a=sim.history.slice(-16),max=Math.max(...a,12);
+ return '<div class="trend" role="img" aria-label="Sick people each day, most recent last. '+a.join(', ')+'">'+a.map((v,i)=>'<i style="height:'+Math.max(4,100*v/max)+'%" title="'+v+' sick"></i>').join('')+'</div>'
+}
+function finished(){
+ return '<section class="panel narrow stack center"><canvas class="buddy" style="width:148px;margin:auto" id="ko" aria-hidden="true"></canvas><h1>Outbreak stopped!</h1><p>All 36 people in your pretend Australia are well.</p><div class="results"><b>'+ (sim.day-1)+' days</b><b>'+sum(sim,'well')+' better</b><b>'+(36-sum(sim,'well'))+' stayed well</b></div>'+trend()+'<p>'+done.map(i=>icon('star')+' '+badges[i]).join(' ')+'</p><small>What could you do if your throat hurt or you had a skin sore? Tell a trusted adult and ask for a health check.</small><div class="row center">'+btn('Play again','resetAsk()','gold')+arcade()+btn('Home','home()')+'</div></section>'
+}
+function arcade(){return passes?btn(icon('ticket')+'Arcade · '+passes,'instructions()','mint'):''}
+function forecast(g){return g.extra?'+'+g.extra+' new':'No new'}
+function view(){
+ let {s,growth:g,wash}=preview(),z=s.z[zone],next=tomorrow(),before=tomorrow([]),free=2-plan.length;
+ let outline='<svg viewBox="0 0 400 310" aria-hidden="true"><path fill="#ffdc91" stroke="#251937" stroke-width="5" stroke-linejoin="round" d="M49 221L57 209 41 178 34 134 48 113 91 98 113 71 135 62 151 76 165 51 187 30 224 38 214 61 251 83 267 71 279 17 291 40 297 76 313 86 323 110 351 139 357 165 339 201 321 221 307 251 278 255 267 245 251 251 227 235 222 211 209 221 214 198 198 212 178 198 144 194 113 208 96 223 68 230ZM272 268L298 269 293 287 282 295 274 284Z"/></svg>';
+ let spots=[[25,52],[51,34],[73,61]];
+ let markers=spots.map(([x,y],i)=>{
+  let a=s.z[i],n=ill(a);
+  let bugs=Array.from({length:n},(_,j)=>{
+   let t=2*Math.PI*j/Math.max(n,4),px=x+Math.sin(t)*10,py=y+Math.cos(t)*15;
+   return '<span aria-hidden="true" class="bug '+(j>=a.wait?'cared':'')+'" style="left:'+px+'%;top:'+py+'%;animation-delay:-'+j*.23+'s">'+(j>=a.wait?'♥':'')+'</span>'
+  }).join('');
+  return bugs+btn('<b>'+names[i]+'</b><span>'+ (n?n+' sick':'Well ✓')+'</span>','select('+i+')','spot '+(zone===i?'selected ':'')+(n?'':'mint'),'aria-pressed="'+(zone===i)+'" style="left:'+x+'%;top:'+y+'%"')
+ }).join('');
+ let choices=['Ask a grown-up for a health check','Game shield · 1 fewer per zone today','Block new cases here for 3 game days','Follow up with the health team'];
+ let nums=[Math.min(3,z.wait),0,0,z.care+z.late];
+ if(nums[0])choices[0]='Ask for a health check · '+nums[0]+' get care';
+ if(nums[3])choices[3]='Remind a grown-up · help '+nums[3]+' in care';
+ if(!nums[0])choices[0]='Everyone here has help';
+ if(!nums[3])choices[3]='Available when someone is in care';
+ if(wash)choices[1]='Handwashing planned across Australia';
+ if(z.cover)choices[2]='Covered for '+z.cover+' more days';
+ let list=actions.map((a,k)=>btn('<span class="num">'+icon(['A','B','shield','C'][k])+'</span><span>'+a+'<small>'+choices[k]+'</small></span>','pick('+k+')','choice act',(!can(zone,k)||!free?'disabled ':'')+'id="act'+k+'"')).join('');
+ let moves=plan.map(([i,k])=>['Ask for help','Wash hands','Cover sores','Follow up'][k]+' · '+(k===1?'All':names[i])).join('   /   ');
+ let title='<div class="row between top"><div class="row"><span class="tag">Day '+sim.day+'</span><h1>Stop the outbreak</h1></div><div class="row">'+btn('Home','home()')+arcade()+'</div></div>';
+ let map='<div class="world"><div class="map">'+outline+markers+'<div class="busy">'+(wash?'✓ Clean hands':names[busy(sim)]+' is busy')+'</div></div><div class="zones">'+s.z.map((a,i)=>btn('<b>'+names[i]+'</b><small>'+forecast(g[i])+'</small>','select('+i+')',i===zone?'gold':'','aria-pressed="'+(i===zone)+'"')).join('')+'</div>';
+ let right='<div class="options"><div class="row between"><h2>'+names[zone]+'</h2><span class="tag">'+free+' '+(free===1?'move':'moves')+' left</span></div><div class="local"><span><i class="bug"></i>'+z.wait+' waiting</span><span>♥ '+(z.care+z.late)+' in care</span><span>✓ '+(12-ill(z))+' well</span></div>'+list+'</div>';
+ let delta=sick(before)-sick(next);
+ let bottom=(moves?'<div class="moves">'+icon('tick')+' '+moves+'</div>':'')+'<div class="forecast"><div><b>Today '+sick(sim)+' sick → Tomorrow '+sick(next)+'</b><small>'+ (delta?delta+' fewer sick than with no moves.':free?'Choose a zone and a move to help.':'Your plan is ready.')+'</small></div>'+trend()+'<div class="row">'+(plan.length?btn(icon('reset')+'Undo','undo()'):'')+btn('Next day '+icon('go'),'confirmDay()','gold')+'</div></div>';
+ return '<section class="panel sim">'+title+'<div class="simgrid">'+map+'</div>'+right+'</div>'+bottom+'</section>'
+}
+paths.shield='M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6ZM8 12L11 15L16 9';
+function confirmDay(){
+ if(plan.length===0&&sum(sim,'wait'))return modal('Skip your moves?','<p>Without help, '+sick(tomorrow())+' people will be sick tomorrow. You still have two moves.</p>',btn('Pick a move','pop.close()','mint')+btn('Skip day','pop.close();advance()'));
+ advance()
+}
+function refresh(msg){
+ let y=scrollY,focus=document.activeElement,idx=[...main.querySelectorAll('button')].indexOf(focus);
+ main.innerHTML=view();
+ let target=main.querySelectorAll('button')[idx];
+ if(!target||target.disabled)target=main.querySelector('.act:enabled')||main.querySelector('.forecast button:last-child');
+ target.focus({preventScroll:true});scrollTo(0,y);
+ $('#live').textContent=msg+' '+(2-plan.length)+' moves left. Tomorrow '+sick(tomorrow())+' sick.';
+ if(innerWidth<=760&&plan.length===2)main.querySelector('.forecast').scrollIntoView({block:'nearest'})
+}
+function mapView(){
+ let won=!sick(sim);
+ show('map',won?finished():view(),won?'Outbreak stopped!':'Day '+sim.day+'. '+sick(sim)+' sick. Choose a zone and a move.');
+ if(won)koala()
+}
+function instructions(){
+ show('instructions','<section class="panel narrow stack"><div class="row between">'+back+'<span class="tag">'+passes+' passes</span></div><h1>Block Stack</h1><p>Slide the falling blocks to fill a row. A full row pops! If the pile gets too tall, it clears and you keep playing.</p><div class="card"><b>← → Move &nbsp; ↑ Turn &nbsp; ↓ Move down</b><br>Space drops a block. P pauses. You can also tap the buttons.</div><p>One pass gives you 2 minutes. Leaving early spends the pass.</p>'+btn(icon('play')+'Start · 1 pass','startGame()','gold')+'</section>')
+}
+let board,piece,left,last,gravity,rows,drops,frame;
+const colours=['#392c50','#ff88aa','#ffd67a','#b3f5d2','#85dfff','#c6afff'];
+const shapes=[[[0,0],[1,0]],[[0,0],[1,0],[0,1]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[1,0],[1,1]],[[0,0],[1,0],[2,0],[1,1]]];
+function clearBoard(){board=Array.from({length:12},()=>Array(8).fill(0))}
+function spawn(){
+ let k=Math.floor(Math.random()*shapes.length);
+ piece={shape:shapes[k],x:3,y:0,c:k+1};
+ if(!fits(piece.x,0))clearBoard()
+}
+function fits(x,y,shape=piece.shape){return shape.every(([a,b])=>a+x>=0&&a+x<8&&b+y<12&&!board[b+y][a+x])}
+function fall(){
+ if(fits(piece.x,piece.y+1)){piece.y++;return}
+ piece.shape.forEach(([a,b])=>board[piece.y+b][piece.x+a]=piece.c);
+ board=board.filter(row=>row.includes(0));
+ if(board.length<12){rows+=12-board.length;tone(880);while(board.length<12)board.unshift(Array(8).fill(0))}else tone(290);
+ drops++;spawn();gravity=0
+}
+function move(k){
+ if(!active||paused)return;
+ if(k==='left'||k==='right'){let x=piece.x+(k==='left'?-1:1);if(fits(x,piece.y))piece.x=x}
+ if(k==='turn'){let h=Math.max(...piece.shape.map(p=>p[1])),s=piece.shape.map(([a,b])=>[h-b,a]);for(let d of [0,-1,1,-2])if(fits(piece.x+d,piece.y,s)){piece.shape=s;piece.x+=d;break}}
+ if(k==='down')fall();
+ if(k==='drop'){while(fits(piece.x,piece.y+1))piece.y++;fall()}
+ draw()
+}
+function draw(){
+ let c=$('#board'),g=c.getContext('2d');
+ function tile(x,y,i,ghost=false){
+ let a=x*32,b=y*32;g.fillStyle=colours[i];if(ghost){g.strokeStyle=colours[i];g.lineWidth=2;g.strokeRect(a+4,b+4,24,24);return}
+ g.fillRect(a+1,b+1,30,30);
+ if(i){g.fillStyle='#ffffff88';g.fillRect(a+4,b+4,23,4);g.fillStyle='#25193740';g.fillRect(a+4,b+24,23,4)}
+ }
+ board.forEach((row,y)=>row.forEach((v,x)=>tile(x,y,v)));
+ let y=piece.y;while(fits(piece.x,y+1))y++;
+ piece.shape.forEach(([a,b])=>tile(piece.x+a,y+b,piece.c,true));
+ piece.shape.forEach(([a,b])=>tile(piece.x+a,piece.y+b,piece.c));
+ if(paused){g.fillStyle='#251937ed';g.fillRect(0,0,256,384);g.fillStyle=paper;g.font='bold 28px Arial';g.textAlign='center';g.fillText('Paused',128,196)}
+ $('#score').textContent=rows+' rows · '+drops+' blocks';
+}
+function startGame(){
+ if(!passes||active)return;
+ passes--;save();cancelAnimationFrame(frame);
+ show('game','<section class="play panel dark narrow"><canvas width="256" height="384" id="board" aria-label="Block Stack, eight columns and twelve rows"></canvas><div class="stack controls"><div class="row between"><h2>Block Stack</h2><span id="timer">2:00</span></div><div id="score"></div><div class="row">'+['←','↻ Turn','→'].map((l,i)=>btn(l,"move('"+['left','turn','right'][i]+"')",'mint','aria-label="'+['Move left','Turn','Move right'][i]+'"')).join('')+'</div><div class="row">'+btn('↓ Down',"move('down')")+btn('Drop',"move('drop')",'gold')+'</div>'+btn('Pause','togglePause()','mint','id="pause"')+back+'</div></section>');
+ clearBoard();spawn();left=120000;gravity=rows=drops=0;active=true;paused=false;draw();last=performance.now();frame=requestAnimationFrame(loop)
+}
+function loop(){
+ if(!active||paused)return;
+ let now=performance.now(),delta=now-last;last=now;left-=delta;gravity+=delta;
+ if(left<=0){show('end','<section class="panel stack center narrow"><div class="stat">0:00 · Time’s up</div><h1>Nice stacking!</h1><p>You placed '+drops+' blocks and cleared '+rows+' rows.</p>'+back+'</section>','Time’s up. Nice stacking!');return}
+ let sec=Math.ceil(left/1000);$('#timer').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+ if(gravity>=760){gravity%=760;fall();draw()}
+ frame=requestAnimationFrame(loop)
+}
+function pause(){
+ if(!active||paused)return;
+ left-=performance.now()-last;paused=true;cancelAnimationFrame(frame);$('#pause').textContent='Resume';draw()
+}
+function togglePause(){
+ if(!active)return;
+ if(!paused)return pause();
+ paused=false;last=performance.now();$('#pause').textContent='Pause';draw();frame=requestAnimationFrame(loop)
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+window.addEventListener('blur',pause);
+document.addEventListener('keydown',e=>{
+ if(!active||pop.open)return;
+ if(e.key.toLowerCase()==='p'&&!e.repeat){togglePause();return}
+ let k={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'turn',' ':'drop'}[e.key];
+ if(k&&!(e.key===' '&&e.target.tagName==='BUTTON')){e.preventDefault();if(k!=='drop'||!e.repeat)move(k)}
+});
+if(sim.day>1||plan.length)mapView();else home();
+</script></html>
+
+
+

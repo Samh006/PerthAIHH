@@ -1,0 +1,35 @@
+{
+  "names": [
+    "West",
+    "North",
+    "East"
+  ],
+  "day": 1,
+  "z": [
+    {
+      "wait": 4,
+      "care": 0,
+      "late": 0,
+      "well": 0,
+      "cover": 0
+    },
+    {
+      "wait": 4,
+      "care": 0,
+      "late": 0,
+      "well": 0,
+      "cover": 0
+    },
+    {
+      "wait": 4,
+      "care": 0,
+      "late": 0,
+      "well": 0,
+      "cover": 0
+    }
+  ],
+  "history": [
+    12
+  ],
+  "blocked": 0
+}
