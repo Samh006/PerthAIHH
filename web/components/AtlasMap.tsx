@@ -24,6 +24,9 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
   const [showTable, setShowTable] = useState(false);
   const [ready, setReady] = useState(false);
   const [hasHeat, setHasHeat] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [tileErrors, setTileErrors] = useState(0);
+  const [tilesLoaded, setTilesLoaded] = useState(false);
 
   const metric: MapMetric = useMemo(
     () => MAP_METRICS.find((m) => m.id === metricId) ?? MAP_METRICS[1],
@@ -47,6 +50,7 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+     try {
       const leaflet = await import("leaflet");
       const Lf = (leaflet as any).default ?? leaflet;
 
@@ -76,13 +80,19 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
         worldCopyJump: false,
       });
 
-      L.current
-        .tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      const tiles = L.current.tileLayer(
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
           maxZoom: 17,
           attribution:
             '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        })
-        .addTo(map.current);
+        }
+      );
+      // A map with no tiles looks identical to a map that never started, so
+      // report the difference rather than leaving a grey panel.
+      tiles.on("load", () => setTilesLoaded(true));
+      tiles.on("tileerror", () => setTileErrors((k) => k + 1));
+      tiles.addTo(map.current);
 
       // click to enable wheel zoom, so the page still scrolls past the map
       map.current.on("click", () => map.current.scrollWheelZoom.enable());
@@ -92,6 +102,11 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
       // The container gets its height from CSS, so measure after layout.
       requestAnimationFrame(() => map.current?.invalidateSize(false));
       setReady(true);
+     } catch (e: unknown) {
+      if (cancelled) return;
+      const err = e as { name?: string; message?: string };
+      setError(`${err?.name ?? "Error"}: ${err?.message ?? String(e)}`);
+     }
     })();
     return () => {
       cancelled = true;
@@ -245,11 +260,28 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
              aria-label={`Map of Australia showing ${metric.label} by community`} />
         {!ready && (
           <div className="mapfallback">
-            Loading the map&hellip; if it stays blank, every number is in
-            &ldquo;Show the numbers&rdquo; above.
+            {error ? (
+              <div className="stack" style={{ gap: 6, maxWidth: "52ch" }}>
+                <strong>The map could not start.</strong>
+                <code style={{ fontSize: 12, wordBreak: "break-word" }}>{error}</code>
+                <span className="small muted">
+                  Every number is still in &ldquo;Show the numbers&rdquo; above.
+                </span>
+              </div>
+            ) : (
+              <span>Loading the map&hellip;</span>
+            )}
           </div>
         )}
       </div>
+      {ready && !tilesLoaded && tileErrors > 0 && (
+        <p className="small" style={{ color: "var(--warning-ink, var(--text-2))" }}>
+          The map started, but {tileErrors} map tiles failed to load, so the
+          background is blank. The community markers and all the numbers are
+          still correct. This is usually a network block or a browser extension
+          stopping requests to tile.openstreetmap.org.
+        </p>
+      )}
 
       <div className="row spread" style={{ alignItems: "flex-end" }}>
         <div className="legend" style={{ minWidth: 240 }}>
