@@ -1,0 +1,274 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import "leaflet/dist/leaflet.css";
+import { MAP_METRICS, type Community, type MapMetric } from "@/lib/data";
+import { SEQ, breakIndex, quantileBreaks } from "@/lib/palette";
+import { n } from "@/lib/format";
+
+type Mode = "circles" | "heat";
+
+// Australia. The dataset is Australian only, so the map never leaves it.
+const AUS_CENTER: [number, number] = [-23.5, 133.5];
+const AUS_BOUNDS: [[number, number], [number, number]] = [[-44.5, 111], [-9.5, 154.5]];
+
+export default function AtlasMap({ communities }: { communities: Community[] }) {
+  const holder = useRef<HTMLDivElement | null>(null);
+  const map = useRef<any>(null);
+  const layer = useRef<any>(null);
+  const heat = useRef<any>(null);
+  const L = useRef<any>(null);
+
+  const [metricId, setMetricId] = useState<string>("positives");
+  const [mode, setMode] = useState<Mode>("circles");
+  const [showTable, setShowTable] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  const metric: MapMetric = useMemo(
+    () => MAP_METRICS.find((m) => m.id === metricId) ?? MAP_METRICS[1],
+    [metricId]
+  );
+
+  const placed = useMemo(
+    () => communities.filter((c) => c.lat != null && c.lon != null),
+    [communities]
+  );
+
+  const values = useMemo(
+    () => placed.map((c) => metric.get(c)).filter((v) => Number.isFinite(v)) as number[],
+    [placed, metric]
+  );
+  const breaks = useMemo(() => quantileBreaks(values, SEQ.length), [values]);
+  const max = values.length ? Math.max(...values) : 1;
+  const min = values.length ? Math.min(...values) : 0;
+
+  // -- create the map once ------------------------------------------------
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const leaflet = await import("leaflet");
+      await import("leaflet.heat");
+      if (cancelled || !holder.current || map.current) return;
+      L.current = leaflet.default ?? leaflet;
+
+      map.current = L.current.map(holder.current, {
+        center: AUS_CENTER,
+        zoom: 4,
+        minZoom: 3,
+        maxBounds: AUS_BOUNDS,
+        maxBoundsViscosity: 0.9,
+        scrollWheelZoom: false,
+        worldCopyJump: false,
+      });
+
+      L.current
+        .tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 17,
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        })
+        .addTo(map.current);
+
+      // click to enable wheel zoom, so the page still scrolls past the map
+      map.current.on("click", () => map.current.scrollWheelZoom.enable());
+      map.current.on("mouseout", () => map.current.scrollWheelZoom.disable());
+
+      layer.current = L.current.layerGroup().addTo(map.current);
+      setReady(true);
+    })();
+    return () => {
+      cancelled = true;
+      if (map.current) {
+        map.current.remove();
+        map.current = null;
+      }
+    };
+  }, []);
+
+  // -- redraw when metric or mode changes --------------------------------
+  useEffect(() => {
+    if (!ready || !L.current || !map.current) return;
+    const Lf = L.current;
+    layer.current.clearLayers();
+    if (heat.current) {
+      map.current.removeLayer(heat.current);
+      heat.current = null;
+    }
+
+    if (mode === "heat") {
+      const pts = placed
+        .map((c) => {
+          const v = metric.get(c);
+          if (!Number.isFinite(v) || v <= 0) return null;
+          return [c.lat, c.lon, Math.max(0.08, (v as number) / max)];
+        })
+        .filter(Boolean) as [number, number, number][];
+      heat.current = (Lf as any).heatLayer(pts, {
+        radius: 34,
+        blur: 24,
+        maxZoom: 9,
+        minOpacity: 0.25,
+        // sequential blue, light -> dark, so intensity reads as magnitude
+        gradient: {
+          0.0: SEQ[0], 0.2: SEQ[1], 0.4: SEQ[2],
+          0.6: SEQ[3], 0.8: SEQ[5], 1.0: SEQ[6],
+        },
+      }).addTo(map.current);
+    }
+
+    placed.forEach((c) => {
+      const v = metric.get(c);
+      const has = Number.isFinite(v);
+      const idx = has ? breakIndex(v as number, breaks) : -1;
+      const fill = has ? SEQ[Math.min(idx, SEQ.length - 1)] : "#c2c2c2";
+      // area, not radius, carries magnitude
+      const frac = has && max > min ? ((v as number) - min) / (max - min) : 0;
+      const r = mode === "heat" ? 4 : 6 + Math.sqrt(frac) * 16;
+
+      const marker = Lf.circleMarker([c.lat, c.lon], {
+        radius: r,
+        fillColor: fill,
+        fillOpacity: mode === "heat" ? 0.9 : 0.85,
+        color: "#ffffff",      // 2px surface ring on overlapping marks
+        weight: 2,
+        opacity: 0.95,
+      });
+
+      marker.bindTooltip(
+        `<strong>${c.name}</strong><br>${metric.label}: ${
+          has ? metric.fmt(v as number) : "no data"
+        }`,
+        { direction: "top", offset: [0, -4] }
+      );
+
+      marker.bindPopup(
+        `<div style="min-width:216px;font:13px/1.5 system-ui,sans-serif">
+           <div style="font-weight:650;font-size:14px">${c.name}</div>
+           <div style="color:#666">${c.clinic}</div>
+           <div style="color:#666;margin-bottom:6px">${c.remoteness} &middot; region ${c.region}</div>
+           <table style="width:100%;border-collapse:collapse">
+             ${row("Population", n(c.population))}
+             ${row("Tests", n(c.tests))}
+             ${row("Positive", `${n(c.positives)}${c.positivity != null ? ` (${c.positivity.toFixed(1)}%)` : ""}`)}
+             ${row("Result wait", c.medianTurnaround != null ? `${c.medianTurnaround} h` : "—")}
+             ${row("Treated same day", c.sameDayPct != null ? `${c.sameDayPct.toFixed(0)}%` : "—")}
+             ${row("Analyser since", c.poctStart ?? "not yet")}
+             ${row("Positive, not treated", n(c.untreatedPositives))}
+           </table>
+         </div>`
+      );
+
+      marker.addTo(layer.current);
+    });
+  }, [ready, metric, mode, placed, breaks, max, min]);
+
+  const sorted = useMemo(
+    () =>
+      [...placed].sort(
+        (a, b) => (Number(metric.get(b)) || -1) - (Number(metric.get(a)) || -1)
+      ),
+    [placed, metric]
+  );
+
+  return (
+    <div className="stack" style={{ gap: 14 }}>
+      <div className="row spread">
+        <div className="row" style={{ gap: 10 }}>
+          <label className="small muted" htmlFor="metric">Colour by</label>
+          <select
+            id="metric"
+            value={metricId}
+            onChange={(e) => setMetricId(e.target.value)}
+            style={{
+              font: "inherit", fontSize: 13.5, padding: "6px 10px",
+              borderRadius: 7, border: "1px solid var(--ring)",
+              background: "var(--surface-1)", color: "var(--text-1)",
+            }}
+          >
+            {MAP_METRICS.map((m) => (
+              <option key={m.id} value={m.id}>{m.label}</option>
+            ))}
+          </select>
+          <div className="seg" role="group" aria-label="Map style">
+            <button onClick={() => setMode("circles")} aria-pressed={mode === "circles"}>
+              Communities
+            </button>
+            <button onClick={() => setMode("heat")} aria-pressed={mode === "heat"}>
+              Heatmap
+            </button>
+          </div>
+        </div>
+        <button className="linkbtn" onClick={() => setShowTable((s) => !s)}>
+          {showTable ? "Hide the numbers" : "Show the numbers"}
+        </button>
+      </div>
+
+      <p className="small muted">{metric.help}</p>
+
+      <div className="maparea" ref={holder} role="img"
+           aria-label={`Map of Australia showing ${metric.label} by community`} />
+
+      <div className="row spread" style={{ alignItems: "flex-end" }}>
+        <div className="legend" style={{ minWidth: 240 }}>
+          <div className="eyebrow">{metric.label}</div>
+          <div className="ramp">
+            {SEQ.map((c) => <span key={c} style={{ background: c }} />)}
+          </div>
+          <div className="rampaxis">
+            <span>{values.length ? metric.fmt(min) : "—"}</span>
+            <span>{values.length ? metric.fmt(max) : "—"}</span>
+          </div>
+          <div className="small muted">
+            {mode === "circles"
+              ? "Circle area and shade both carry the value. Grey means no tests recorded."
+              : "Warmth is the density of the value across space; dots mark the clinics."}
+          </div>
+        </div>
+        <p className="small muted" style={{ maxWidth: "46ch" }}>
+          Click the map to enable wheel zoom. Synthetic data: community names and
+          locations are invented, so nothing here maps to a real place.
+        </p>
+      </div>
+
+      {showTable && (
+        <div className="tablewrap" style={{ maxHeight: 420, overflowY: "auto" }}>
+          <table>
+            <caption className="small muted" style={{ captionSide: "top", padding: "8px 12px", textAlign: "left" }}>
+              Every community, sorted by {metric.label.toLowerCase()}. This table is
+              the accessible equivalent of the map.
+            </caption>
+            <thead>
+              <tr>
+                <th>Community</th><th>Region</th><th>Remoteness</th>
+                <th className="num">{metric.label}</th>
+                <th className="num">Tests</th><th className="num">Positive</th>
+                <th>Analyser since</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.map((c) => {
+                const v = metric.get(c);
+                return (
+                  <tr key={c.id}>
+                    <td>{c.name}</td>
+                    <td>{c.region}</td>
+                    <td>{c.remoteness}</td>
+                    <td className="num"><strong>{Number.isFinite(v) ? metric.fmt(v as number) : "—"}</strong></td>
+                    <td className="num">{n(c.tests)}</td>
+                    <td className="num">{n(c.positives)}</td>
+                    <td>{c.poctStart ?? <span className="muted">not yet</span>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function row(k: string, v: string) {
+  return `<tr><td style="color:#666;padding:1px 0">${k}</td>
+          <td style="text-align:right;font-variant-numeric:tabular-nums;padding:1px 0">${v}</td></tr>`;
+}

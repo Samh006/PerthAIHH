@@ -1,0 +1,265 @@
+"use client";
+
+import { useId, useMemo, useState } from "react";
+
+/** A serialisable number format. Server components cannot hand a function to a
+ *  client component, so the chart takes a description of the format instead. */
+export type Fmt = {
+  decimals?: number;
+  suffix?: string;
+  sign?: boolean;
+  thousands?: boolean;
+};
+
+export function fmtVal(v: number, f: Fmt = {}): string {
+  if (!Number.isFinite(v)) return "\u2014";
+  const d = f.decimals ?? 0;
+  const body = f.thousands
+    ? v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d })
+    : v.toFixed(d);
+  const sign = f.sign && v > 0 ? "+" : "";
+  return `${sign}${body}${f.suffix ?? ""}`;
+}
+
+/* Marks follow the dataviz specs: thin bars with 4px rounded data-ends anchored
+   to the baseline, 2px lines, >=8px markers, a 2px surface gap between adjacent
+   fills, a 2px surface ring on overlapping marks, selective direct labels, and
+   recessive grid and axes. Every form carries a hover layer. */
+
+export type BarDatum = {
+  label: string;
+  value: number;
+  sub?: string;
+  color?: string;
+  note?: string;
+};
+
+/** Horizontal bars. Values are direct-labelled, so no legend and no axis. */
+export function BarList({
+  data, fmt, max, baseline, baselineLabel,
+}: {
+  data: BarDatum[];
+  fmt?: Fmt;
+  max?: number;
+  baseline?: number;
+  baselineLabel?: string;
+}) {
+  const format = (v: number) => fmtVal(v, fmt);
+  const hi = max ?? Math.max(...data.map((d) => Math.abs(d.value)), 1);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {baseline !== undefined && (
+        <div className="small muted" style={{ display: "flex", gap: 6 }}>
+          <span style={{
+            width: 14, borderTop: "2px dashed var(--axis)", display: "inline-block",
+            transform: "translateY(8px)",
+          }} />
+          {baselineLabel ?? `baseline ${format(baseline)}`}
+        </div>
+      )}
+      {data.map((d) => {
+        const w = Math.max(1.5, (Math.abs(d.value) / hi) * 100);
+        return (
+          <div key={d.label} title={d.note}>
+            <div className="row spread" style={{ gap: 8, marginBottom: 3 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 520 }}>
+                {d.label}
+                {d.sub ? <span className="muted small"> · {d.sub}</span> : null}
+              </span>
+              <span className="small" style={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
+                {format(d.value)}
+              </span>
+            </div>
+            <div style={{
+              position: "relative", height: 10, background: "var(--plane)",
+              borderRadius: 4, overflow: "hidden",
+            }}>
+              <div style={{
+                width: `${w}%`, height: "100%",
+                background: d.color ?? "var(--series-1)",
+                borderRadius: 4,
+              }} />
+              {baseline !== undefined && (
+                <div style={{
+                  position: "absolute", top: -2, bottom: -2,
+                  left: `${(baseline / hi) * 100}%`,
+                  borderLeft: "2px dashed var(--axis)",
+                }} />
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Raw against adjusted, as a dumbbell. The gap between the dots *is* the
+ *  confounding, which is the point the chart has to make. */
+export function Dumbbell({
+  data, fmt,
+}: {
+  data: { label: string; raw: number; adj: number; verdict: string }[];
+  fmt?: Fmt;
+}) {
+  const format = (v: number) => fmtVal(v, fmt);
+  const [hover, setHover] = useState<number | null>(null);
+  const all = data.flatMap((d) => [d.raw, d.adj]);
+  const lo = Math.min(...all, 0), hi = Math.max(...all, 0);
+  const pad = (hi - lo) * 0.12 || 1;
+  const x = (v: number) => ((v - lo + pad) / (hi - lo + pad * 2)) * 100;
+  const rowH = 34;
+  const zero = x(0);
+
+  return (
+    <div className="chart">
+      <div className="row small" style={{ gap: 14, marginBottom: 10 }}>
+        <span className="row" style={{ gap: 6 }}>
+          <span style={{ width: 9, height: 9, borderRadius: 999, background: "var(--series-2)", display: "inline-block" }} />
+          Raw difference
+        </span>
+        <span className="row" style={{ gap: 6 }}>
+          <span style={{ width: 9, height: 9, borderRadius: 999, background: "var(--series-1)", display: "inline-block" }} />
+          After allowing for syndrome
+        </span>
+      </div>
+      <svg viewBox={`0 0 100 ${data.length * rowH + 16}`} preserveAspectRatio="none"
+           style={{ height: data.length * rowH + 16 }} role="img"
+           aria-label="Raw against adjusted difference in positivity for each presenting feature">
+        <line x1={zero} x2={zero} y1={0} y2={data.length * rowH}
+              stroke="var(--axis)" strokeWidth={0.25} vectorEffect="non-scaling-stroke" />
+        {data.map((d, i) => {
+          const y = i * rowH + rowH / 2;
+          const on = hover === i;
+          return (
+            <g key={d.label} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+              <rect x={0} y={i * rowH} width={100} height={rowH} fill="transparent" />
+              <line x1={x(d.raw)} x2={x(d.adj)} y1={y} y2={y}
+                    stroke="var(--axis)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+              <circle cx={x(d.raw)} cy={y} r={on ? 1.4 : 1.1} fill="var(--series-2)"
+                      stroke="var(--surface-1)" strokeWidth={0.3} vectorEffect="non-scaling-stroke" />
+              <circle cx={x(d.adj)} cy={y} r={on ? 1.4 : 1.1} fill="var(--series-1)"
+                      stroke="var(--surface-1)" strokeWidth={0.3} vectorEffect="non-scaling-stroke" />
+            </g>
+          );
+        })}
+      </svg>
+      <div style={{ marginTop: -(data.length * rowH + 16), position: "relative", pointerEvents: "none" }}>
+        {data.map((d, i) => (
+          <div key={d.label} style={{
+            height: rowH, display: "flex", alignItems: "center",
+            justifyContent: "space-between", padding: "0 2px", fontSize: 13,
+          }}>
+            <span style={{ fontWeight: 520 }}>{d.label}</span>
+            <span className="small" style={{ fontVariantNumeric: "tabular-nums" }}>
+              <span style={{ color: "var(--series-2)" }}>{format(d.raw)}</span>
+              {"  →  "}
+              <span style={{ color: "var(--series-1)", fontWeight: 650 }}>{format(d.adj)}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+      <div style={{ height: 4 }} />
+    </div>
+  );
+}
+
+/** Multi-series line with a crosshair and a shared tooltip. */
+export function LineChart({
+  series, x, fmt, height = 220, yLabel,
+}: {
+  series: { name: string; color: string; points: { x: string; y: number }[] }[];
+  x: string[];
+  fmt?: Fmt;
+  height?: number;
+  yLabel?: string;
+}) {
+  const yFormat = (v: number) => fmtVal(v, fmt);
+  const [idx, setIdx] = useState<number | null>(null);
+  const W = 720, H = height, P = { t: 12, r: 64, b: 26, l: 44 };
+
+  const ys = series.flatMap((s) => s.points.map((p) => p.y));
+  const hi = Math.max(...ys, 0), lo = Math.min(...ys, 0);
+  const top = hi + (hi - lo) * 0.1 || 1;
+  const px = (i: number) => P.l + (i / Math.max(1, x.length - 1)) * (W - P.l - P.r);
+  const py = (v: number) => P.t + (1 - (v - lo) / (top - lo || 1)) * (H - P.t - P.b);
+
+  const ticks = useMemo(() => {
+    const step = Math.max(1, Math.floor(x.length / 6));
+    return x.map((v, i) => ({ v, i })).filter((t) => t.i % step === 0);
+  }, [x]);
+  const yTicks = [lo, lo + (top - lo) / 2, top];
+
+  return (
+    <div className="chart" style={{ position: "relative" }}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img"
+           aria-label={`${series.map((s) => s.name).join(" and ")} over time`}
+           onMouseLeave={() => setIdx(null)}
+           onMouseMove={(e) => {
+             const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+             const rel = ((e.clientX - r.left) / r.width) * W;
+             const i = Math.round(((rel - P.l) / (W - P.l - P.r)) * (x.length - 1));
+             setIdx(Math.max(0, Math.min(x.length - 1, i)));
+           }}>
+        {yTicks.map((t) => (
+          <g key={t}>
+            <line x1={P.l} x2={W - P.r} y1={py(t)} y2={py(t)} stroke="var(--grid)" strokeWidth={1} />
+            <text className="axistick" x={P.l - 8} y={py(t) + 4} textAnchor="end">{yFormat(t)}</text>
+          </g>
+        ))}
+        {ticks.map((t) => (
+          <text key={t.v} className="axistick" x={px(t.i)} y={H - 8} textAnchor="middle">
+            {t.v.slice(0, 7)}
+          </text>
+        ))}
+        {idx !== null && (
+          <line x1={px(idx)} x2={px(idx)} y1={P.t} y2={H - P.b}
+                stroke="var(--axis)" strokeWidth={1} strokeDasharray="3 3" />
+        )}
+        {series.map((s) => {
+          const d = s.points
+            .map((p, i) => `${i ? "L" : "M"}${px(i)},${py(p.y)}`)
+            .join(" ");
+          const last = s.points[s.points.length - 1];
+          return (
+            <g key={s.name}>
+              <path d={d} fill="none" stroke={s.color} strokeWidth={2}
+                    strokeLinejoin="round" strokeLinecap="round" />
+              {/* direct label at the line end, so identity is never colour alone */}
+              <text x={W - P.r + 6} y={py(last.y) + 4} fontSize={11.5}
+                    fill="var(--text-2)" fontWeight={600}>{s.name}</text>
+              {idx !== null && s.points[idx] && (
+                <circle cx={px(idx)} cy={py(s.points[idx].y)} r={4.5} fill={s.color}
+                        stroke="var(--surface-1)" strokeWidth={2} />
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      {idx !== null && (
+        <div style={{
+          position: "absolute", top: 4,
+          left: `calc(${(px(idx) / W) * 100}% + 8px)`,
+          transform: px(idx) > W * 0.6 ? "translateX(-110%)" : undefined,
+          background: "var(--surface-1)", border: "1px solid var(--ring)",
+          borderRadius: 7, padding: "7px 10px", fontSize: 12.5, pointerEvents: "none",
+          boxShadow: "0 2px 10px rgba(0,0,0,0.08)", whiteSpace: "nowrap", zIndex: 5,
+        }}>
+          <div style={{ fontWeight: 650, marginBottom: 2 }}>{x[idx]}</div>
+          {series.map((s) => (
+            <div key={s.name} className="row" style={{ gap: 6, justifyContent: "space-between" }}>
+              <span className="row" style={{ gap: 5 }}>
+                <span style={{ width: 8, height: 8, borderRadius: 999, background: s.color, display: "inline-block" }} />
+                {s.name}
+              </span>
+              <strong style={{ fontVariantNumeric: "tabular-nums" }}>
+                {s.points[idx] ? yFormat(s.points[idx].y) : "—"}
+              </strong>
+            </div>
+          ))}
+        </div>
+      )}
+      {yLabel && <div className="small muted" style={{ marginTop: 2 }}>{yLabel}</div>}
+    </div>
+  );
+}

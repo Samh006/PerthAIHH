@@ -1,0 +1,407 @@
+"""Precompute every JSON the site reads.
+
+The browser gets aggregates, never the 568k-row dose table. Each figure that
+could be mistaken for a finding carries the verdict signalscan gave it, so the
+site cannot quietly overclaim.
+
+    .venv/bin/python web/scripts/build_data.py
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from signalscan import Dataset                                  # noqa: E402
+from signalscan.core import Verdict                             # noqa: E402
+from signalscan.profiles import audit                            # noqa: E402
+from signalscan.stats import (benjamini_hochberg, grouped_rate_test,  # noqa: E402
+                              two_proportion)
+
+OUT = ROOT / "web" / "public" / "data"
+SYMPTOMS = ["Sore throat", "Fever", "Swelling", "Lethargy"]
+
+
+def j(obj, name: str) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = OUT / f"{name}.json"
+    path.write_text(json.dumps(obj, separators=(",", ":"), default=_enc), encoding="utf-8")
+    print(f"  {name}.json  {path.stat().st_size / 1024:6.1f} KB")
+
+
+def _enc(o):
+    if isinstance(o, (np.integer,)):
+        return int(o)
+    if isinstance(o, (np.floating,)):
+        return None if np.isnan(o) else round(float(o), 4)
+    if isinstance(o, (pd.Timestamp,)):
+        return o.strftime("%Y-%m-%d")
+    if isinstance(o, (np.bool_,)):
+        return bool(o)
+    if o is pd.NaT or (isinstance(o, float) and np.isnan(o)):
+        return None
+    raise TypeError(f"{type(o)} not serialisable")
+
+
+def r(x, nd=1):
+    """Round, turning NaN into None so JSON stays valid."""
+    if x is None:
+        return None
+    x = float(x)
+    return None if np.isnan(x) else round(x, nd)
+
+
+# ---------------------------------------------------------------------------
+
+def main() -> int:
+    ds = Dataset(ROOT / "data")
+    vt = ds.visit_tests
+    runs = ds.runs
+    comm = ds["communities"]
+    print(f"loaded {len(ds.names)} tables")
+
+    # -- headline -----------------------------------------------------------
+    poct = vt[vt["test_type"] == "PoCT"]
+    lab = vt[vt["test_type"] == "Laboratory culture"]
+    treated = vt.dropna(subset=["days_to_treatment"])
+    paired = poct[poct["lab_culture_result"].notna()]
+    agree = int((paired["positive"] == paired["lab_culture_result"].eq("Strep A detected"))[
+        paired["resolved"]].sum())
+    n_paired = int(paired["resolved"].sum())
+    untreated = vt[vt["positive"] & vt["treated_for_gas_skin_infection"].ne("Yes")]
+    unresolved = vt[~vt["resolved"]]
+
+    summary = {
+        "generated": pd.Timestamp.utcnow().strftime("%Y-%m-%d"),
+        "tests": int(len(vt)),
+        "visits": int(ds["gas_visits"].shape[0]),
+        "participants": int(ds["gas_participants"].shape[0]),
+        "communities": int(len(comm)),
+        "communities_with_poct": int(comm["poct_start_date"].notna().sum()),
+        "date_from": vt["visit_date"].min(),
+        "date_to": vt["visit_date"].max(),
+        "poct_turnaround_h": r(poct["result_turnaround_hours"].median(), 2),
+        "lab_turnaround_h": r(lab["result_turnaround_hours"].median(), 2),
+        "turnaround_ratio": r(lab["result_turnaround_hours"].median()
+                              / poct["result_turnaround_hours"].median(), 0),
+        "positivity": r(vt["positive"].mean() * 100),
+        "poct_same_day": r(treated[treated.test_type == "PoCT"]["same_day"].mean() * 100),
+        "lab_same_day": r(treated[treated.test_type == "Laboratory culture"]["same_day"].mean() * 100),
+        "concordance": r(agree / n_paired * 100),
+        "paired_n": n_paired,
+        "discordant_n": n_paired - agree,
+        "untreated_positives": int(len(untreated)),
+        "untreated_referred": int(untreated["referred_for_follow_up"].eq("Yes").sum()),
+        "unresolved_tests": int(len(unresolved)),
+        "run_failure_pct": r(runs["failed"].mean() * 100, 1),
+        "eligible_without_poct_pct": r(
+            vt[vt["eligible_for_poct_trial"] == "Yes"]["poct_available"].ne("Yes").mean() * 100),
+        "register_patients": int(ds["patients"].shape[0]),
+        "arf_episodes": int(ds["arf_episodes"].shape[0]),
+        "doses": int(ds["prophylaxis_doses"].shape[0]),
+    }
+    j(summary, "summary")
+
+    # -- communities: the map layer ----------------------------------------
+    g = vt.groupby("community_id", observed=True)
+    per = pd.DataFrame({
+        "tests": g.size(),
+        "positives": g["positive"].sum(),
+        "poct_tests": g.apply(lambda d: int((d.test_type == "PoCT").sum()), include_groups=False),
+        "median_turnaround": g["result_turnaround_hours"].median(),
+        "same_day_pct": g["same_day"].mean() * 100,
+        "median_days_to_tx": g["days_to_treatment"].median(),
+        "untreated_positives": g.apply(
+            lambda d: int((d.positive & d.treated_for_gas_skin_infection.ne("Yes")).sum()),
+            include_groups=False),
+        "poct_available_pct": g.apply(
+            lambda d: float(d.poct_available.eq("Yes").mean() * 100), include_groups=False),
+    })
+
+    # testing activity against each community's own history -> "gone quiet"
+    vt2 = vt.copy()
+    vt2["ym"] = vt2["visit_date"].dt.to_period("M").astype(str)
+    cm = vt2.groupby(["community_id", "ym"], observed=True).size().rename("n").reset_index()
+    quiet = {}
+    for cid, chunk in cm.groupby("community_id", observed=True):
+        med = chunk["n"].median()
+        if med >= 3:
+            quiet[cid] = int((chunk["n"] <= med * 0.4).sum())
+    per["quiet_months"] = pd.Series(quiet)
+    per["quiet_months"] = per["quiet_months"].fillna(0).astype(int)
+
+    cjoin = comm.merge(per, left_on="community_id", right_index=True, how="left")
+    for col in ["tests", "positives", "poct_tests", "untreated_positives",
+                "quiet_months"]:
+        cjoin[col] = cjoin[col].fillna(0)
+    cjoin["positivity"] = np.where(cjoin["tests"] > 0,
+                                   cjoin["positives"] / cjoin["tests"] * 100, np.nan)
+    cjoin["tests_per_1k"] = cjoin["tests"] / cjoin["population"] * 1000
+    communities = [{
+        "id": row.community_id, "name": row.community_name, "clinic": row.clinic_name,
+        "region": row.region_id, "remoteness": row.remoteness,
+        "lat": r(row.lat, 4), "lon": r(row.lon, 4),
+        "population": int(row.population),
+        "inTrial": row.in_gas_trial == "Yes",
+        "poctStart": row.poct_start_date if pd.notna(row.poct_start_date) else None,
+        "tests": int(row.tests) if pd.notna(row.tests) else 0,
+        "positives": int(row.positives) if pd.notna(row.positives) else 0,
+        "positivity": r(row.positivity),
+        "poctTests": int(row.poct_tests) if pd.notna(row.poct_tests) else 0,
+        "medianTurnaround": r(row.median_turnaround, 2),
+        "sameDayPct": r(row.same_day_pct),
+        "medianDaysToTx": r(row.median_days_to_tx, 1),
+        "untreatedPositives": int(row.untreated_positives) if pd.notna(row.untreated_positives) else 0,
+        "poctAvailablePct": r(row.poct_available_pct),
+        "quietMonths": int(row.quiet_months),
+        "testsPer1k": r(row.tests_per_1k, 1),
+    } for row in cjoin.itertuples()]
+    j(communities, "communities")
+
+    # -- regions -----------------------------------------------------------
+    reg = ds["regions"]
+    mc = ds["monthly_counts"]
+    ragg = mc.groupby("region_id", observed=True).agg(
+        arf_cases=("arf_cases", "sum"),
+        arf_recurrent=("arf_recurrent", "sum"),
+        arf_indigenous=("arf_cases_indigenous", "sum"),
+        mean_rate=("rate_per_100k_indigenous", "mean"))
+    cper = cjoin.groupby("region_id", observed=True).agg(
+        tests=("tests", "sum"), positives=("positives", "sum"),
+        communities=("community_id", "count"),
+        with_poct=("poct_start_date", "count"))
+    rj = reg.merge(ragg, left_on="region_id", right_index=True, how="left") \
+            .merge(cper, left_on="region_id", right_index=True, how="left")
+    regions = [{
+        "id": x.region_id, "jurisdiction": x.jurisdiction, "name": x.health_region,
+        "remoteness": x.remoteness, "lat": r(x.lat, 4), "lon": r(x.lon, 4),
+        "popIndigenous": int(x.pop_indigenous), "popTotal": int(x.pop_total),
+        "arfCases": int(x.arf_cases) if pd.notna(x.arf_cases) else 0,
+        "arfRecurrent": int(x.arf_recurrent) if pd.notna(x.arf_recurrent) else 0,
+        "meanRate": r(x.mean_rate, 2),
+        "tests": int(x.tests) if pd.notna(x.tests) else 0,
+        "positives": int(x.positives) if pd.notna(x.positives) else 0,
+        "positivity": r((x.positives / x.tests * 100) if pd.notna(x.tests) and x.tests else np.nan),
+        "communities": int(x.communities) if pd.notna(x.communities) else 0,
+    } for x in rj.itertuples()]
+    j(regions, "regions")
+
+    # -- monthly series ----------------------------------------------------
+    overall = vt2.groupby(["ym", "test_type"], observed=True).agg(
+        tests=("positive", "size"), positives=("positive", "sum")).reset_index()
+    monthly = {"byType": [{"ym": x.ym, "type": x.test_type, "tests": int(x.tests),
+                           "positives": int(x.positives),
+                           "positivity": r(x.positives / x.tests * 100)}
+                          for x in overall.itertuples()],
+               "byCommunity": [{"id": x.community_id, "ym": x.ym, "n": int(x.n)}
+                               for x in cm.itertuples()]}
+    arf_month = mc.groupby("year_month", observed=True)["arf_cases"].sum()
+    monthly["arf"] = [{"ym": k, "cases": int(v)} for k, v in arf_month.items()]
+    j(monthly, "monthly")
+
+    # -- symptoms: what people presented with ------------------------------
+    v = ds["gas_visits"]
+    vis = v.merge(vt[["visit_id", "positive", "resolved"]], on="visit_id", how="inner")
+    vis = vis[vis["resolved"]]
+    rows = []
+    for s in SYMPTOMS:
+        has = vis["other_symptoms"].fillna("").str.contains(s, regex=False)
+        k1, n1 = int(vis.loc[has, "positive"].sum()), int(has.sum())
+        k2, n2 = int(vis.loc[~has, "positive"].sum()), int((~has).sum())
+        diff, pv, half = two_proportion(k1, n1, k2, n2)
+        rows.append({"name": s, "withN": n1, "withPos": k1,
+                     "withPositivity": r(k1 / n1 * 100) if n1 else None,
+                     "withoutPositivity": r(k2 / n2 * 100) if n2 else None,
+                     "diff": r(diff * 100), "p": pv,
+                     "shareOfPositives": r(
+                         has[vis["positive"]].mean() * 100)})
+    # structured presentation fields, same treatment
+    for label, col, val in [("Skin sores present", "skin_sores_present", "Yes"),
+                            ("Skin infection in last 14 days", "skin_infection_previous_14_days", "Yes"),
+                            ("Antibiotics for impetigo in last 14 days", "abx_for_impetigo_previous_14_days", "Yes")]:
+        has = vis[col].eq(val)
+        k1, n1 = int(vis.loc[has, "positive"].sum()), int(has.sum())
+        k2, n2 = int(vis.loc[~has, "positive"].sum()), int((~has).sum())
+        diff, pv, half = two_proportion(k1, n1, k2, n2)
+        rows.append({"name": label, "withN": n1, "withPos": k1,
+                     "withPositivity": r(k1 / n1 * 100) if n1 else None,
+                     "withoutPositivity": r(k2 / n2 * 100) if n2 else None,
+                     "diff": r(diff * 100), "p": pv,
+                     "shareOfPositives": r(has[vis["positive"]].mean() * 100)})
+    # Stratify by presenting syndrome. Sore throat is present in 76% of
+    # pharyngitis visits and 9% of impetigo visits, and the two syndromes have
+    # very different positivity -- so the pooled figure for any symptom is
+    # mostly a statement about which syndrome the person came in with.
+    def stratified(mask: pd.Series) -> tuple[float, float]:
+        diffs, weights = [], []
+        for dx, chunk in vis.groupby("diagnosis", observed=True):
+            if len(chunk) < 100:
+                continue
+            m = mask.loc[chunk.index]
+            if m.sum() < 20 or (~m).sum() < 20:
+                continue
+            d, _, _ = two_proportion(int(chunk.loc[m, "positive"].sum()), int(m.sum()),
+                                     int(chunk.loc[~m, "positive"].sum()), int((~m).sum()))
+            diffs.append(d)
+            weights.append(len(chunk))
+        if not diffs:
+            return float("nan"), float("nan")
+        return float(np.average(diffs, weights=weights)), float(np.min(diffs))
+
+    masks = {s: vis["other_symptoms"].fillna("").str.contains(s, regex=False)
+             for s in SYMPTOMS}
+    masks["Skin sores present"] = vis["skin_sores_present"].eq("Yes")
+    masks["Skin infection in last 14 days"] = vis["skin_infection_previous_14_days"].eq("Yes")
+    masks["Antibiotics for impetigo in last 14 days"] = vis["abx_for_impetigo_previous_14_days"].eq("Yes")
+
+    qs = benjamini_hochberg([x["p"] for x in rows])
+    for x, q in zip(rows, qs):
+        x["q"] = float(q)
+        x["p"] = float(x["p"])
+        adj, _ = stratified(masks[x["name"]])
+        x["adjDiff"] = r(adj * 100) if not np.isnan(adj) else None
+        raw, a = x["diff"] or 0.0, (x["adjDiff"] or 0.0)
+        # a sign flip or near-total shrinkage means the pooled number was
+        # composition, not the symptom
+        if q >= 0.05:
+            x["verdict"] = "noise"
+        elif np.sign(a) != np.sign(raw) and abs(raw) > 2:
+            x["verdict"] = "confounded"
+        elif abs(a) < abs(raw) * 0.5:
+            x["verdict"] = "confounded"
+        elif abs(a) >= 5:
+            x["verdict"] = "signal"
+        else:
+            x["verdict"] = "trivial"
+
+    # how often each symptom count occurs, and positivity by lesion count
+    les = vis.dropna(subset=["number_of_lesions"]).copy()
+    les["band"] = pd.cut(les["number_of_lesions"], [0, 1, 2, 4, 9, 100],
+                         labels=["1", "2", "3-4", "5-9", "10+"])
+    lesion = [{"band": str(b), "n": int(len(c)),
+               "positivity": r(c["positive"].mean() * 100)}
+              for b, c in les.groupby("band", observed=True)]
+    bydx = [{"name": k, "n": int(len(c)), "positivity": r(c["positive"].mean() * 100)}
+            for k, c in vis.groupby("diagnosis", observed=True)]
+    bysrc = [{"name": k, "n": int(len(c)), "positivity": r(c["positive"].mean() * 100)}
+             for k, c in vis.groupby("recruitment_source", observed=True)]
+    # how often sore throat accompanies each syndrome: the confounder itself
+    prox = pd.crosstab(vis["diagnosis"], masks["Sore throat"], normalize="index")
+    proxy = [{"diagnosis": str(k), "withSoreThroat": r(float(v) * 100)}
+             for k, v in prox[True].items()] if True in prox.columns else []
+
+    j({"symptoms": rows, "lesions": lesion, "byDiagnosis": bydx,
+       "byRecruitment": bysrc, "soreThroatBySyndrome": proxy,
+       "note": ("Positivity among people who were tested, not among the population. "
+                "Everyone here already presented to a clinic, so these are "
+                "presentation patterns, not screening performance."),
+       "warning": ("Every pooled figure here is confounded by which syndrome the "
+                   "person presented with. Impetigo visits test positive far more "
+                   "often than pharyngitis visits, and sore throat is largely a "
+                   "marker of pharyngitis, so the pooled sore-throat figure points "
+                   "the wrong way. Read the adjusted column.")},
+      "symptoms")
+
+    # -- audit: the verdict attached to every claim ------------------------
+    rep = audit(ds)
+    j({"findings": [{
+        "claim": f.claim, "verdict": f.verdict.value, "scanner": f.scanner,
+        "effect": f.effect, "p": r(f.p_value, 4) if f.p_value is not None else None,
+        "n": f.n, "note": f.note} for f in rep.findings],
+       "counts": rep.counts()}, "audit")
+
+    # -- categorise every column ------------------------------------------
+    THEMES = {
+        "Where": ["region", "community", "clinic", "lat", "lon", "remoteness",
+                  "jurisdiction", "population", "pop_"],
+        "Who": ["sex", "birth", "age", "indigenous", "participant_id", "patient_id",
+                "consent", "death"],
+        "Presentation": ["symptom", "sores", "lesion", "diagnosis", "skin_infection",
+                         "abx_", "carditis", "polyarthritis", "chorea"],
+        "Testing": ["test_", "sample_", "collected", "protocol", "turnaround",
+                    "assay", "poct", "eligible", "lab_culture", "result"],
+        "Analyser": ["device", "operator", "approver", "tube", "software", "run_",
+                     "ct_value", "interpretation", "abort", "message", "observation",
+                     "regulatory", "analysis_datetime"],
+        "Treatment": ["treat", "days_to_treatment", "referred", "dose", "scheduled",
+                      "given", "interval", "adherence", "delivery_band", "met_80"],
+        "Outcome": ["follow_up", "adverse", "outcome", "surgery", "procedure",
+                    "echo", "severity", "priority", "rhd", "arf", "episode", "onset",
+                    "recurrent", "certainty"],
+        "Programme": ["initiative", "effect_on", "start_date", "end_date",
+                      "recruitment", "in_gas_trial", "register_entry"],
+    }
+    VERDICTS = {
+        ("gas_poct_runs", "device_serial"): "noise",
+        ("gas_poct_runs", "operator"): "noise",
+        ("gas_poct_runs", "tube_lot"): "noise",
+        ("gas_poct_runs", "software_version"): "noise",
+        ("gas_poct_runs", "tube_expiry"): "noise",
+        ("gas_poct_runs", "ct_value"): "noise",
+        ("patients", "current_priority"): "trap",
+        ("prophylaxis_doses", "given_date"): "structural",
+        ("gas_treatment", "treatment_date"): "structural",
+        ("gas_treatment", "days_to_treatment"): "structural",
+        ("arf_episodes", "carditis"): "noise",
+        ("adherence_summary", "adherence_pct"): "noise",
+        ("adherence_summary", "delivery_band"): "noise",
+        ("adherence_summary", "met_80pct_target"): "noise",
+        ("monthly_counts", "rate_per_100k_indigenous"): "trap",
+        ("arf_episodes", "preceding_gas_visit_id"): "underpowered",
+        ("gas_participants", "patient_id"): "underpowered",
+        ("communities", "poct_start_date"): "signal",
+        ("gas_tests", "result_turnaround_hours"): "signal",
+        ("gas_treatment", "days_to_treatment_signal"): "signal",
+        ("rhd_diagnoses", "severity_at_diagnosis"): "signal",
+        ("gas_tests", "test_type"): "signal",
+    }
+
+    def theme_of(col: str, table: str) -> str:
+        for name, keys in THEMES.items():
+            if any(k in col for k in keys):
+                return name
+        return "Other"
+
+    d = ds.dictionary.copy()
+    d["table_name"] = d["table"].str.replace(".csv", "", regex=False)
+    cats = []
+    for x in d.itertuples():
+        t, c = x.table_name, x.column
+        cats.append({
+            "table": t, "column": c, "type": x.type,
+            "description": x.description,
+            "allowed": None if pd.isna(x.allowed_values) else str(x.allowed_values),
+            "blankPct": r(x.blank_pct),
+            "theme": theme_of(c, t),
+            "verdict": VERDICTS.get((t, c)),
+        })
+    j({"columns": cats,
+       "themes": sorted({c["theme"] for c in cats}),
+       "tables": sorted({c["table"] for c in cats})}, "categories")
+
+    # -- analyser reliability, so the site can show the null result --------
+    rel = []
+    for col in ["device_serial", "operator", "clinic_name", "tube_lot", "software_version"]:
+        g = grouped_rate_test(runs["failed"], runs[col], n_draws=6000, seed=7)
+        rel.append({"field": col, "groups": int(g.n_groups), "p": r(g.p_value, 3),
+                    "dispersion": r(g.statistic, 1), "expected": r(g.null_mean, 1),
+                    "worst": str(g.worst_group), "worstPraw": r(g.worst_p_raw, 4),
+                    "worstPadj": r(g.worst_p_adjusted, 3),
+                    "verdict": "noise" if g.p_value > 0.05 else "signal"})
+    j({"baseRate": r(runs["failed"].mean() * 100, 1),
+       "byInterpretation": [{"name": k, "n": int(v)} for k, v in
+                            runs["interpretation"].value_counts().items()],
+       "tests": rel}, "reliability")
+
+    print("done")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

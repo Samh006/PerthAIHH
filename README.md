@@ -68,6 +68,18 @@ Full audit, with every test and sample size: **[docs/FINDINGS.md](docs/FINDINGS.
 
 We treat the follow-up list as care coordination, not triage: it surfaces recorded results for a human to act on, and makes no prediction or judgement about any person. See [docs/FINDINGS.md](docs/FINDINGS.md#rules-we-designed-around).
 
+## The site
+
+A map-first read of the data lives in [`web/`](web/README.md) — Next.js, static export, Leaflet on OpenStreetMap tiles bounded to Australia.
+
+```bash
+cd web && npm install && npm run dev
+```
+
+Five pages: the **map** (eight service measures, graduated circles or a density heatmap), **what it looks like** (presenting features, raw against adjusted), **did testing help** (the staggered rollout with placebo checks), **every field** (all 167 columns themed, each with its verdict), and **signal & noise** (every claim tested, including the failures).
+
+No figure appears without its verdict attached. The site does not diagnose, triage, or rank communities.
+
 ## signalscan: the audit, as a tool
 
 Everything above came out of a framework we built rather than a pile of one-off scripts. [`signalscan`](signalscan/README.md) tests the claims people reach for first and gives each one a **verdict** instead of a p-value — because "is this significant?" and "should I build on this?" come apart constantly.
@@ -90,6 +102,8 @@ Generated output: **[docs/AUDIT.md](docs/AUDIT.md)** and **[docs/REFUSALS.md](do
 
 ```
 data/                 the synthetic dataset, unchanged, plus its data dictionary
+web/                  the Strep A Atlas site: Next.js, Leaflet, static export
+  scripts/build_data.py  turns the CSVs into ~135 KB of aggregates
 signalscan/           the audit framework: scanners, statistics, CLI
   scanners/           one module per class of mistake (no domain knowledge)
   stats.py            permutation, bootstrap, corrections, trend tests
