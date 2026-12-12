@@ -8,6 +8,8 @@ const config: NextConfig = {
   // GitHub Pages serves a project site under /<repo>/. Unset locally, so
   // `python -m http.server --directory web/out` still serves at the root.
   basePath: process.env.PAGES_BASE_PATH || "",
+  // for plain <a> links to static files (the trainer), which next/link can't route
+  env: { NEXT_PUBLIC_BASE_PATH: process.env.PAGES_BASE_PATH || "" },
   images: { unoptimized: true },
 };
 
