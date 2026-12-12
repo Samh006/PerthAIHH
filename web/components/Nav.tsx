@@ -8,6 +8,7 @@ const PAGES = [
   { href: "/presentation", label: "What it looks like" },
   { href: "/rollout", label: "Did testing help" },
   { href: "/loop", label: "Close the loop" },
+  { href: "/forecast", label: "Forecasting" },
   { href: "/catalogue", label: "Every field" },
   { href: "/audit", label: "Signal & noise" },
 ];

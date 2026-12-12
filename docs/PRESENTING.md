@@ -68,6 +68,7 @@ The projector shows each team's commit count through the day (never the address)
 - Goes through an **HDMI switch**. If a laptop will not connect within 15 seconds, the hosts **open your repo instead** — which is another reason the README has to stand on its own.
 - Judges' booth scores decide who presents. About **eight teams** present; if there are eight or fewer, everyone presents.
 - Running order goes up on the screen and your phone before 15:15.
+- **Tab order for the demo: Did testing help → Close the loop → Forecasting.** One click each, always forward; never click back. The prediction material all lives on Forecasting now, so nothing sends you back to an earlier tab.
 
 ### A two-minute script that fits
 
@@ -75,14 +76,14 @@ The projector shows each team's commit count through the day (never the address)
 |---|---|
 | 0:00–0:15 | **Hook.** "Everyone will tell you the on-site analyser saves two days. In this data, two days doesn't change what happens next." |
 | 0:15–0:40 | **Did testing help.** Same-day treatment 47% → 76% where the analyser arrived, flat at 47% in the 5 communities that never got one. Name them as "five communities that never had an analyser, over the same months". Never say 21. |
-| 0:40–1:15 | **Close the loop.** "Among people already on the register, rheumatic fever followed same-day and later treatment equally: 18% and 19%. It followed 40% of *untreated* positives, against 19% treated. Small numbers, 10 events, and we say so. The analyser's real value is the people it stops us losing: 13% untreated on the lab pathway, 7% with an analyser." |
-| 1:15–1:35 | **Tempting, and false** (same page). "An AI will tell you positives predict rheumatic fever: r=0.44. It's testing volume; it goes to zero. And there are no outbreaks to alarm on: 0.99 is chance." |
-| 1:35–2:00 | **The nurse's list, and where we'd take it.** Pick a clinic and show its untreated positives, oldest first. "The analyser already sends every result as an HL7 message, so the loop can start the moment the swab is run, with no new data entry. A nurse decides; the community decides what leaves." |
+| 0:40–1:10 | **Close the loop.** "Among people already on the register, rheumatic fever followed same-day and later treatment equally: 18% and 19%. It followed 40% of *untreated* positives, against 19% treated. Small numbers, 10 events, and we say so. The analyser's real value is the people it stops us losing: 13% untreated on the lab pathway, 7% with an analyser." |
+| 1:10–1:35 | **The nurse's list, and where we'd take it** (same page, keep scrolling). Pick a clinic and show its untreated positives, oldest first. "The analyser already sends every result as an HL7 message, so the loop can start the moment the swab is run, with no new data entry. A nurse decides; the community decides what leaves." |
+| 1:35–2:00 | **Forecasting** (one click, and the last page you open). "An AI will tell you positives predict rheumatic fever: r=0.44. It's testing volume; it goes to zero. And there are no outbreaks to alarm on: 0.99 is chance. What we *can* forecast is workload" — show the projection — "so a clinic orders cartridges for the wet season instead of running out." |
 
 **If a judge asks:**
 - *Why trust 10 events?* "We don't, fully. It's a lead to confirm. What's solid is that speed made no difference, and that the analyser halves untreated positives, against controls that stayed flat."
 - *Isn't a list of patients triage?* "It ranks no one and predicts nothing. It lists results already in the record, for the nurse who owns them." Add what the specialist said.
-- *Can you predict outbreaks, or use rain?* "We tried. Positivity varies exactly as chance does, and rain changes how many people come in, not how many have Strep A. What we can predict is workload: each clinic's tests next month, so it doesn't run out of cartridges." (Close the loop page, "What we can predict".)
+- *Can you predict outbreaks, or use rain?* "We tried. Positivity varies exactly as chance does, and rain changes how many people come in, not how many have Strep A. What we can predict is workload: each clinic's tests next month, so it doesn't run out of cartridges." (The **Forecasting** tab — the backtest, and the next six months projected.)
 - *Where are the hotspots?* "There aren't any. Community differences are 0.88× chance, and ranking communities is against the rules anyway. We show each clinic against its own past."
 - *What about housing, water, showers?* "They matter most in real life, and this data has no measure of them. The modelled housing upgrade points the right way but isn't provable. So in our design, a repeat positive in a household triggers environmental health: a fix, not a prediction."
 

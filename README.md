@@ -16,7 +16,7 @@
 - **The analyser closes that gap.** Positives left untreated fall from **13.4% on the lab pathway to 7.4% with an analyser on site**, and stay at 13.2% in communities that never got one.
 - **The people lost are people the service lost touch with.** Follow-up was completed for 7% of them, against 42% of treated positives.
 
-So the tool we built closes the loop. **[`/loop`](web/app/loop/page.tsx)** on the site shows the cascade, the evidence, two tempting claims that fail, and the nurse's list. The live version would run on the analyser's own HL7 feed; see [Where we'd take it](#where-wed-take-it). Reproduce it with `python3 -I analysis/10_care_cascade.py data`. Checks C1–C5 in `scripts/verify_findings.py` re-derive every number.
+So the tool we built closes the loop. **[`/loop`](web/app/loop/page.tsx)** on the site shows the cascade, the evidence and the nurse's list; **[`/forecast`](web/app/forecast/page.tsx)** carries what can and cannot be predicted, including the two tempting claims that fail. The live version would run on the analyser's own HL7 feed; see [Where we'd take it](#where-wed-take-it). Reproduce it with `python3 -I analysis/10_care_cascade.py data`. Checks C1–C5 in `scripts/verify_findings.py` re-derive every number.
 
 All data in `data/` is synthetic. No real patients, clinics, devices or staff.
 
@@ -86,7 +86,7 @@ We met a domain specialist at about 12:50 on the day. They pointed us to four th
 | What we heard | What the data said | What we changed |
 |---|---|---|
 | Infection shoots up when the rain comes; look at weather and temperature, and a predictive model | The wet season brings 1.4× the tests, nearly the same every year, but positivity doesn't move. Calendar month explains 90% of volume. | The site shows season as a driver of **workload**, and plans for it. We built no rain model, and say why. |
-| Identify hotspots from the data you have | Community differences are 0.88× chance; remote and very remote are identical. | A "Find the hotspots" card under *Tempting, and false*. No hotspot map, which also keeps us clear of ranking communities. |
+| Identify hotspots from the data you have | Community differences are 0.88× chance; remote and very remote are identical. | A "Find the hotspots" card on the Forecasting tab, under *Tempting, and false*. No hotspot map, which also keeps us clear of ranking communities. |
 | Maybe predict the future | Each clinic's tests next month can be forecast from its own same-season months; positives can't. | The nurse's list now shows expected tests and analyser cartridges for next month. |
 | Overcrowding, sub-standard housing, safe water, showers and utilities drive Group A Strep | The data has no household measures. The modelled housing upgrade points the right way but isn't provable. Infection doesn't recur in the same people beyond chance. | A "Conditions at home" section, and a design step: with real, community-governed data, a repeat positive in a household brings in environmental health. A fix, not a prediction. |
 
