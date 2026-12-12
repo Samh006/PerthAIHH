@@ -87,7 +87,7 @@ def audit(ds):
 ## Install
 
 ```bash
-uv venv .venv --python 3.9
+uv venv .venv --python 3.12
 uv pip install --python .venv/bin/python -r requirements.txt
 ```
 

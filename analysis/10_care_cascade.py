@@ -1,5 +1,16 @@
 import csv, sys, os, math, statistics
 from collections import defaultdict
+
+def pearson(a, b):
+    """Pearson r. statistics.correlation is 3.10+; these scripts target 3.9."""
+    n = len(a)
+    ma, mb = statistics.mean(a), statistics.mean(b)
+    da = [x - ma for x in a]
+    db = [x - mb for x in b]
+    num = sum(x * y for x, y in zip(da, db))
+    den = (sum(x * x for x in da) * sum(y * y for y in db)) ** 0.5
+    return num / den if den else float("nan")
+
 D=sys.argv[1]
 def rd(n):
     with open(os.path.join(D,n), newline='', encoding='utf-8') as f: return list(csv.DictReader(f))
@@ -113,7 +124,7 @@ def twoway(rows, val):
     return {k:y[k]-mmean[k[1]] for k in rows}
 def corr(a,b,rows):
     xa=[a[k] for k in rows]; xb=[b[k] for k in rows]
-    return statistics.correlation(xa,xb)
+    return pearson(xa,xb)
 print("  region-month counts, with each region's mean and each calendar month's mean removed")
 print(f"  {'ARF at':<10}{'positives r':>13}{'tests r':>10}{'positives beyond test volume r':>33}")
 for lag in (-2,-1,0,1,2,3):

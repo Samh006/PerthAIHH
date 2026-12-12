@@ -258,6 +258,10 @@ export function LineChart({
 
       {/* The table-view twin. A tooltip must never be the only way to read a
           value, so every point is also reachable as text and by keyboard. */}
+      <p className="small muted" style={{ marginTop: 4 }}>
+        Neither axis starts at zero: this shows how the two move together, not
+        their size.
+      </p>
       <details className="tableview">
         <summary>Show the numbers</summary>
         <div className="tablewrap" style={{ maxHeight: 300, overflowY: "auto" }}>
@@ -277,6 +281,215 @@ export function LineChart({
                       {s.points[i] ? yFormat(s.points[i].y) : "\u2014"}
                     </td>
                   ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Forest plot: a point estimate with its confidence interval, against
+ * a reference line. The right form for rate ratios, because whether an
+ * interval crosses 1 is the whole question. Log scale, since a ratio of
+ * 0.8 and one of 1.25 are the same size of effect in opposite
+ * directions and a linear axis would hide that.
+ * ------------------------------------------------------------------ */
+export type ForestRow = {
+  label: string; where?: string;
+  value: number; lo: number; hi: number;
+  p?: number; pAdj?: number;
+};
+
+export function Forest({
+  data, refValue = 1, fmt, refLabel = "no difference",
+}: {
+  data: ForestRow[];
+  refValue?: number;
+  fmt?: Fmt;
+  refLabel?: string;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const f = (v: number) => fmtVal(v, fmt ?? { decimals: 2 });
+
+  const lows = data.map((d) => d.lo).concat(refValue);
+  const highs = data.map((d) => d.hi).concat(refValue);
+  const lo = Math.min(...lows) * 0.92;
+  const hi = Math.max(...highs) * 1.08;
+  const L = Math.log(lo), H = Math.log(hi);
+  const x = (v: number) => ((Math.log(v) - L) / (H - L)) * 100;
+
+  // ticks a clinician reads: halving, no change, doubling, where they fit
+  const ticks = [0.5, 0.67, 1, 1.5, 2].filter((t) => t >= lo && t <= hi);
+
+  return (
+    <div className="chart">
+      <div className="forest">
+        {data.map((d, i) => {
+          const crosses = d.lo <= refValue && d.hi >= refValue;
+          return (
+            <div key={d.label} className={`forestrow${hover === i ? " on" : ""}`}
+                 onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+              <span className="forestlabel">
+                {d.label}
+                {d.where && <span className="small muted"> &middot; {d.where}</span>}
+              </span>
+              <span className="foresttrack">
+                <span className="forestref" style={{ left: `${x(refValue)}%` }} />
+                <span className="forestci"
+                      style={{ left: `${x(d.lo)}%`, width: `${x(d.hi) - x(d.lo)}%` }} />
+                <span className={`forestdot${crosses ? " crosses" : ""}`}
+                      style={{ left: `${x(d.value)}%` }} />
+              </span>
+              <span className="forestval">
+                <strong>{f(d.value)}</strong>
+                <span className="muted"> [{f(d.lo)}, {f(d.hi)}]</span>
+              </span>
+            </div>
+          );
+        })}
+        {/* the axis, aligned to the same track column */}
+        <div className="forestrow forestaxis">
+          <span />
+          <span className="foresttrack">
+            {ticks.map((t) => (
+              <span key={t} className="foresttick" style={{ left: `${x(t)}%` }}>
+                {t === refValue ? refLabel : f(t)}
+              </span>
+            ))}
+          </span>
+          <span />
+        </div>
+      </div>
+
+      <details className="tableview">
+        <summary>Show the numbers</summary>
+        <div className="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Programme</th><th>Compared with</th>
+                <th className="num">Rate ratio</th><th className="num">95% CI</th>
+                <th className="num">p</th><th className="num">p adjusted</th>
+                <th>Crosses 1?</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((d) => {
+                const crosses = d.lo <= refValue && d.hi >= refValue;
+                return (
+                  <tr key={d.label}>
+                    <td>{d.label}</td>
+                    <td className="small muted">{d.where ?? "—"}</td>
+                    <td className="num">{f(d.value)}</td>
+                    <td className="num">[{f(d.lo)}, {f(d.hi)}]</td>
+                    <td className="num">{d.p != null ? d.p : "—"}</td>
+                    <td className="num">{d.pAdj != null ? d.pAdj : "—"}</td>
+                    <td>{crosses ? "Yes — not distinguishable from chance" : "No"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Scatter. Positioned in HTML so the dots stay round at any width.
+ * ------------------------------------------------------------------ */
+export function Scatter({
+  points, xLabel, yLabel, xFmt, yFmt, height = 300,
+}: {
+  points: { x: number; y: number; label: string; sub?: string }[];
+  xLabel: string; yLabel: string;
+  xFmt?: Fmt; yFmt?: Fmt;
+  height?: number;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+  // A scatter shows a relationship, not magnitude from zero, so the axes are
+  // padded around the data instead of anchored at 0 - otherwise two narrow
+  // rate ranges collapse into one corner. The caption says they do not start
+  // at zero.
+  const padRange = (v: number[]) => {
+    const a = Math.min(...v), b = Math.max(...v);
+    const pad = (b - a) * 0.09 || 1;
+    return [a - pad, b + pad] as const;
+  };
+  const [x0, x1] = padRange(xs);
+  const [y0, y1] = padRange(ys);
+  const px = (v: number) => ((v - x0) / (x1 - x0)) * 100;
+  const py = (v: number) => ((v - y0) / (y1 - y0)) * 100;
+  const fx = (v: number) => fmtVal(v, xFmt ?? { decimals: 0 });
+  const fy = (v: number) => fmtVal(v, yFmt ?? { decimals: 0 });
+  const h = hover != null ? points[hover] : null;
+
+  return (
+    <div className="chart">
+      <div className="small muted" style={{ marginBottom: 4 }}>
+        {yLabel} &uarr;
+      </div>
+      <div className="scatterwrap" style={{ height, maxWidth: 620 }}>
+        <div className="scatteryaxis">
+          <span>{fy(y1)}</span><span>{fy(y0)}</span>
+        </div>
+        <div className="scatterplot">
+          {[0.25, 0.5, 0.75].map((g) => (
+            <span key={g} className="scattergrid" style={{ bottom: `${g * 100}%` }} />
+          ))}
+          {points.map((p, i) => (
+            <span key={p.label} className={`scatterdot${hover === i ? " on" : ""}`}
+                  style={{ left: `${px(p.x)}%`, bottom: `${py(p.y)}%` }}
+                  onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}
+                  tabIndex={0} role="img"
+                  aria-label={`${p.label}: ${fx(p.x)} ${xLabel}, ${fy(p.y)} ${yLabel}`}
+                  onFocus={() => setHover(i)} onBlur={() => setHover(null)} />
+          ))}
+          {h && (
+            <span className="scattertip" style={{
+              left: `${px(h.x)}%`, bottom: `${py(h.y)}%`,
+              transform: px(h.x) > 60 ? "translate(-108%, 50%)" : "translate(12px, 50%)",
+            }}>
+              <strong>{h.label}</strong>
+              <span className="small">{fx(h.x)} {xLabel} &middot; {fy(h.y)} {yLabel}</span>
+              {h.sub && <span className="small muted">{h.sub}</span>}
+            </span>
+          )}
+        </div>
+      </div>
+      {/* same grid as .scatterwrap, so the axis lines up with the plot */}
+      <div className="scatterxaxis" style={{ maxWidth: 620 }}>
+        <span />
+        <span className="scatterxticks">
+          <span>{fx(x0)}</span>
+          <span className="small muted">{xLabel} &rarr;</span>
+          <span>{fx(x1)}</span>
+        </span>
+      </div>
+
+      <p className="small muted" style={{ marginTop: 4 }}>
+        Neither axis starts at zero: this shows how the two move together, not
+        their size.
+      </p>
+      <details className="tableview">
+        <summary>Show the numbers</summary>
+        <div className="tablewrap" style={{ maxHeight: 300, overflowY: "auto" }}>
+          <table>
+            <thead>
+              <tr><th>Community</th><th className="num">{xLabel}</th><th className="num">{yLabel}</th></tr>
+            </thead>
+            <tbody>
+              {[...points].sort((a, b) => b.x - a.x).map((p) => (
+                <tr key={p.label}>
+                  <td>{p.label}</td>
+                  <td className="num">{fx(p.x)}</td>
+                  <td className="num">{fy(p.y)}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,6 +1,17 @@
 import csv, sys, os, math, statistics
 from collections import defaultdict
 from datetime import date
+
+def pearson(a, b):
+    """Pearson r. statistics.correlation is 3.10+; these scripts target 3.9."""
+    n = len(a)
+    ma, mb = statistics.mean(a), statistics.mean(b)
+    da = [x - ma for x in a]
+    db = [x - mb for x in b]
+    num = sum(x * y for x, y in zip(da, db))
+    den = (sum(x * x for x in da) * sum(y * y for y in db)) ** 0.5
+    return num / den if den else float("nan")
+
 D=sys.argv[1]
 def rd(n):
     with open(os.path.join(D,n), newline='', encoding='utf-8') as f: return list(csv.DictReader(f))
@@ -54,7 +65,7 @@ rem=defaultdict(lambda:[0,0])
 for cid,(s,n) in cc.items(): r=rem[comm[cid]['remoteness']]; r[0]+=s; r[1]+=n
 print("  by remoteness:", ", ".join(f"{k} {100*s/n:.1f}% (n={n:,})" for k,(s,n) in sorted(rem.items())))
 pp=[cc[c][0]/int(comm[c]['population']) for c in cc]; tp=[cc[c][1]/int(comm[c]['population']) for c in cc]
-print(f"  positives per head vs tests per head across communities: r = {statistics.correlation(pp,tp):.2f}")
+print(f"  positives per head vs tests per head across communities: r = {pearson(pp,tp):.2f}")
 print("  -> the spread between communities is exactly what chance produces, and where there are")
 print("     more positives there is simply more testing. A hotspot map would colour noise, and")
 print("     ranking communities is barred by the ground rules anyway.")

@@ -162,7 +162,7 @@ docs/site-snapshot/   text of each event page as captured on the day
 
 ## Reproduce it
 
-The nine `analysis/` scripts need **no dependencies at all** — Python 3.9+, standard library only:
+The `analysis/` scripts need **no dependencies at all** — Python 3.9+, standard library only, so they run on a bare macOS or Linux box:
 
 ```bash
 python3 -I analysis/01_poct_accuracy_turnaround.py data
@@ -179,7 +179,7 @@ python3 scripts/verify_findings.py
 `signalscan` needs numpy, pandas and scipy:
 
 ```bash
-uv venv .venv --python 3.9
+uv venv .venv --python 3.12
 uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python -m signalscan data
 .venv/bin/python tests/test_signalscan.py        # 16/16

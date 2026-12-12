@@ -1,8 +1,8 @@
-import { BarList } from "@/components/Charts";
+import { BarList, Forest, Scatter } from "@/components/Charts";
 import { Tile } from "@/components/Kpi";
 import OpenLoops from "@/components/OpenLoops";
 import { Verdict } from "@/components/Verdict";
-import { cascade } from "@/lib/data";
+import { cascade, communities } from "@/lib/data";
 import { n } from "@/lib/format";
 
 export const metadata = { title: "Close the loop · Strep A Atlas" };
@@ -256,25 +256,22 @@ export default function LoopPage() {
             so we tested those against comparable regions.
           </p>
         </div>
-        <div className="tablewrap">
-          <table>
-            <thead>
-              <tr><th>Programme</th><th>Where</th><th className="num">Rheumatic fever, vs comparison</th>
-                  <th className="num">95% range</th><th>Verdict</th></tr>
-            </thead>
-            <tbody>
-              {cascade.programmes.map((pg) => (
-                <tr key={pg.name}>
-                  <td>{pg.name}</td>
-                  <td className="small muted">{pg.where}</td>
-                  <td className="num">{pg.rr < 1 ? `${Math.round((1 - pg.rr) * 100)}% fewer` : `${Math.round((pg.rr - 1) * 100)}% more`}</td>
-                  <td className="num">{pg.lo.toFixed(2)} to {pg.hi.toFixed(2)}</td>
-                  <td><Verdict v={pg.verdict} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Forest
+          data={cascade.programmes.map((pg) => ({
+            label: pg.name, where: pg.where,
+            value: pg.rr, lo: pg.lo, hi: pg.hi, p: pg.p, pAdj: pg.pAdj,
+          }))}
+          refValue={1}
+          refLabel="no change"
+        />
+        <p className="small muted">
+          Left of the line is less rheumatic fever. A <strong>hollow</strong> dot means
+          the interval spans the line, so that programme has not been shown to do
+          anything either way. Three of the four are hollow. The fourth &mdash;
+          screening after it stopped &mdash; clears the line on its own (p=0.036) but
+          not once you account for having made four comparisons (p=0.144), so it is
+          not a finding either.
+        </p>
         <p className="small">
           The housing upgrade points the right way, about a fifth fewer cases, but it
           can&rsquo;t be told apart from chance. Four comparisons were made, and none survives
@@ -283,6 +280,42 @@ export default function LoopPage() {
           positive and {cascade.recurrence.afterNeg}% after a negative. So whatever drives it at
           home is not in this data. That&rsquo;s a gap for real, community-governed data to
           close, not a model to fit.
+        </p>
+      </section>
+
+
+      <section className="card stack" style={{ gap: 14 }}>
+        <div>
+          <h2>Why we will not draw a hotspot map</h2>
+          <p className="small muted">
+            Positivity across the {cascade.hotspots.communities} communities with a
+            population figure ranges from {cascade.hotspots.min}% to{" "}
+            {cascade.hotspots.max}%. That looks like hotspots. Plot it against how much
+            testing each community does and the pattern resolves: where more positives
+            are found, more tests were done. Hover any dot.
+          </p>
+        </div>
+        <Scatter
+          points={communities
+            .filter((c) => c.population && c.tests)
+            .map((c) => ({
+              x: (c.tests / c.population!) * 1000,
+              y: (c.positives / c.population!) * 1000,
+              label: c.name,
+              sub: `${c.remoteness} \u00b7 ${c.positivity?.toFixed(1)}% of tests positive`,
+            }))}
+          xLabel="tests per 1,000 people"
+          yLabel="positives per 1,000 people"
+          xFmt={{ decimals: 0 }}
+          yFmt={{ decimals: 0 }}
+        />
+        <p className="small">
+          The two track each other closely (r = 0.61). A map coloured by positives would
+          be a map of testing effort, not of disease &mdash; and the spread between
+          communities is{" "}
+          <strong>{cascade.hotspots.dispersion.toFixed(2)}&times; chance</strong>, which is
+          to say no more varied than chance alone produces. Ranking communities is barred
+          by the ground rules in any case.
         </p>
       </section>
 

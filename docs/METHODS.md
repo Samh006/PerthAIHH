@@ -1,6 +1,6 @@
 # Methods
 
-How every number was produced, and how to re-run it. The `analysis/` scripts have no dependencies: Python 3.9+, standard library only. `signalscan` and `scripts/verify_findings.py` need pandas (signalscan also needs numpy and scipy). See `requirements.txt`.
+How every number was produced, and how to re-run it. The `analysis/` scripts have no dependencies: Python 3.9+, standard library only, so they run on a bare machine. `signalscan` and `scripts/verify_findings.py` need pandas on **Python 3.10+** (signalscan also needs numpy and scipy). See `requirements.txt`.
 
 ```bash
 cd /path/to/this/repo

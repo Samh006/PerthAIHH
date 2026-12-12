@@ -1,3 +1,6 @@
+# The framework and the site's data pipeline. Python 3.10+.
+# Verified on CPython 3.12.16 with numpy 2.5.5, pandas 3.1.2, scipy 1.18.1:
+# the generated JSON is byte-identical to the pandas 2.x output.
 numpy>=1.24
 pandas>=2.0
 scipy>=1.10
