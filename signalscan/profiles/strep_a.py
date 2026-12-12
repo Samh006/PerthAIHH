@@ -82,6 +82,10 @@ def audit(ds: Dataset, fast: bool = False) -> Report:
                               subset_name="lab-paired subset"))
 
     # 6. The staggered rollout: the question the brief actually asks.
+    #    Unit of analysis is a treated visit (days_to_treatment is blank when
+    #    nobody was treated), whatever the result: 974 of the 5,356 follow a
+    #    negative or unresolved test. Controls are the never-PoCT communities,
+    #    and only 5 of the 21 have any visits -- the note names them.
     comm = ds["communities"]
     adoption = {r.community_id: r.poct_start_date for r in comm.itertuples()
                 if pd.notna(r.poct_start_date)}
@@ -89,12 +93,14 @@ def audit(ds: Dataset, fast: bool = False) -> Report:
     rep.add(scan_staggered_adoption(
         treated_vt, "days_to_treatment", "community_id", "visit_date",
         adoption, n_boot=boots, seed=5,
-        claim="the point-of-care rollout shortened time to treatment"))
+        claim="the point-of-care rollout shortened time to treatment "
+              "(days, treated visits)"))
     rep.add(scan_staggered_adoption(
         treated_vt.assign(same_day=treated_vt["same_day"].astype(float)),
         "same_day", "community_id", "visit_date", adoption,
         n_boot=boots, seed=5,
-        claim="the point-of-care rollout raised same-day treatment"))
+        claim="the point-of-care rollout raised same-day treatment "
+              "(share of treated visits)"))
 
     # 7. Placebos on communities that never adopted, to measure the design's
     #    own error rate. The adopters must be excluded from the control pool,

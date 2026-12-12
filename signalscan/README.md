@@ -51,7 +51,7 @@ Each scanner is one well-documented way that noise comes to look like signal.
 | `scan_small_numbers` | **Unrankable rates.** A rate per 100,000 built on two events has a Poisson CV of 71%. Sorting those ranks noise. |
 | `scan_selection` | **Partial verification.** Only some rows got a reference test. Checks whether that subset resembles the rest before you quote a number from it. |
 | `scan_gradient` | **Finding real signal.** A monotone dose-response across an ordered exposure is the strongest observational evidence available, and far harder to produce by accident than a difference. |
-| `scan_staggered_adoption` | **Before-and-after with no control.** Where units adopt at different times and some never adopt, compares each against its own past *and* against the not-yet-adopted over the same calendar months. |
+| `scan_staggered_adoption` | **Before-and-after with no control.** Where units adopt at different times and some never adopt, compares each adopter against its own past *and* against the never-adopters over the same calendar months. It names the control units, because thousands of control rows from five communities are five controls. Not-yet-adopted units are not used as controls, so this is a pooled difference in differences, not an event study. |
 | `scan_placebos` | **Unmeasured error rate.** Runs the same design on untreated units. About one in twenty should come back significant; many more means the specification is producing the result. |
 | `scan_simpson` | **Reversal under strata.** Flags associations whose sign flips once you stratify, which means the pooled figure is composition. |
 
@@ -61,7 +61,7 @@ Each scanner is one well-documented way that noise comes to look like signal.
 
 **Both p-values, always.** Every grouped test reports the honest whole-grouping p-value *and* what the most extreme single group is worth once corrected. When those disagree, that disagreement is the finding.
 
-**Bootstrap for differences of differences.** Bounded, skewed, unbalanced panels do not support normal-theory intervals on a difference of two differences. Each of the four cells is resampled independently.
+**Bootstrap for differences of differences, by unit.** Bounded, skewed, unbalanced panels do not support normal-theory intervals on a difference of two differences. When the intervention was assigned to whole units (here, communities), `cluster_diff_in_diff` resamples units within each arm, keeping each unit's before and after rows together, then resamples rows within each unit. Resampling rows alone treats thousands of visits from a few communities as independent, and the interval comes out too narrow. `diff_in_diff` (rows resampled independently) remains for designs where rows really are the unit of assignment. In simulation with no true effect and 5 control units, the row bootstrap calls a "significant" effect about 65% of the time and the unit bootstrap about 15%. That's far better, but still above the nominal 5%, because five control units is few. Treat a borderline interval from a design like that as borderline.
 
 **Calibration is tested, not assumed.** `tests/test_signalscan.py` checks that null data produces uniform p-values and at most a 15% rejection rate at α=0.05, that planted effects are recovered with the right sign and magnitude, that a genuine gradient is *not* flagged as leakage, and that a placebo design returns noise. A scanner that cannot tell planted signal from planted noise launders guesswork as statistics, which is worse than no scanner.
 

@@ -215,6 +215,39 @@ def test_staggered_adoption_recovers_effect_and_rejects_placebo():
     assert g.verdict is Verdict.NOISE, g
 
 
+def test_cluster_bootstrap_respects_unit_level_noise():
+    """No true effect, but each unit gets its own post-period shock, and the
+    control arm has few units -- the shape of the real rollout (5 controls).
+    Resampling rows treats every row as independent and calls the shocks an
+    effect most of the time; resampling units must do far better.
+
+    Measured over 40 such datasets: rows-resampled ~65% false positives,
+    units-resampled ~15% (still above 5%, because 5 control units is few)."""
+    rng = np.random.default_rng(11)
+    units = [f"U{i:02d}" for i in range(15)]
+    adopters = {u: "2024-01-01" for u in units[:10]}
+    months = pd.date_range("2023-01-01", "2024-12-01", freq="MS")
+    naive_hits = cluster_hits = 0
+    reps = 30
+    for rep in range(reps):
+        shock = {u: rng.normal(0, 1.0) for u in units}
+        rows = [{"u": u, "d": m,
+                 "y": rng.normal(3.0 + (shock[u] if m >= months[12] else 0.0), 1.0)}
+                for u in units for m in months for _ in range(5)]
+        df = pd.DataFrame(rows)
+        for clustered in (False, True):
+            f = scan_staggered_adoption(df, "y", "u", "d", adopters, n_boot=300,
+                                        seed=rep, cluster=clustered)
+            hit = f.verdict is Verdict.SIGNAL
+            if clustered:
+                cluster_hits += hit
+            else:
+                naive_hits += hit
+    assert naive_hits >= reps * 0.4, (naive_hits, cluster_hits)   # the mistake guarded against
+    assert cluster_hits <= reps * 0.25, (naive_hits, cluster_hits)
+    assert cluster_hits < naive_hits
+
+
 def test_small_numbers_flags_sparse_groups():
     df = pd.DataFrame({"region": ["big"] * 50 + ["tiny"] * 3,
                        "cases": [40] * 50 + [1] * 3})

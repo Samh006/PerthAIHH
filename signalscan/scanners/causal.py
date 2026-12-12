@@ -3,9 +3,17 @@
 A before-and-after comparison with no control group cannot separate the
 intervention from whatever else happened that year -- a new recording system,
 a reporting change, a seasonal shift. When units adopt at different times and
-some never adopt, you can do much better: compare each unit against its own
-past *and* against units that had not adopted yet over the same calendar
-months.
+some never adopt, you can do much better: compare each adopting unit against
+its own past, and take the counterfactual trend from the units that never
+adopted, over the same calendar months.
+
+Two limits to state whenever this is quoted:
+
+* Controls are the never-adopters only. Not-yet-adopted units are not used as
+  controls, so this is a pooled before/after difference in differences, not
+  an event-study or stacked staggered design.
+* Count the control *units*, not the rows. A design with thousands of control
+  rows from five communities has five controls.
 """
 from __future__ import annotations
 
@@ -13,7 +21,7 @@ import numpy as np
 import pandas as pd
 
 from ..core import Finding, Verdict
-from ..stats import diff_in_diff
+from ..stats import cluster_diff_in_diff, diff_in_diff
 
 
 def scan_staggered_adoption(
@@ -26,16 +34,21 @@ def scan_staggered_adoption(
     n_boot: int = 2_000,
     seed: int = 0,
     align_calendar: bool = True,
+    cluster: bool = True,
 ) -> Finding:
     """Difference in differences where units adopt at different dates.
 
     `adoption` maps unit -> adoption date (string or Timestamp). Units absent
     from the mapping, or mapped to None, are treated as never-adopters and
-    supply the counterfactual trend.
+    supply the counterfactual trend. Not-yet-adopted units are not used as
+    controls.
 
     When `align_calendar` is set, never-adopter rows are restricted to the same
     calendar months the treated group actually contributes, so the control
     trend is not contaminated by periods the treated units never saw.
+
+    When `cluster` is set (the default), the interval comes from a two-stage
+    bootstrap over units, because adoption was assigned to units, not rows.
     """
     data = df[[outcome, unit, date]].dropna().copy()
     data[date] = pd.to_datetime(data[date], errors="coerce")
@@ -57,12 +70,12 @@ def scan_staggered_adoption(
         pre_months = set(ym[is_treated & ~post].unique())
         post_months = set(ym[post].unique())
         c_ym = ctrl[date].dt.to_period("M")
-        c_pre = ctrl.loc[c_ym.isin(pre_months), outcome].to_numpy(float)
-        c_post = ctrl.loc[c_ym.isin(post_months), outcome].to_numpy(float)
+        c_pre_mask, c_post_mask = c_ym.isin(pre_months), c_ym.isin(post_months)
     else:
         mid = data.loc[post, date].min() if post.any() else data[date].median()
-        c_pre = ctrl.loc[ctrl[date] < mid, outcome].to_numpy(float)
-        c_post = ctrl.loc[ctrl[date] >= mid, outcome].to_numpy(float)
+        c_pre_mask, c_post_mask = ctrl[date] < mid, ctrl[date] >= mid
+    c_pre = ctrl.loc[c_pre_mask, outcome].to_numpy(float)
+    c_post = ctrl.loc[c_post_mask, outcome].to_numpy(float)
 
     sizes = [t_pre.size, t_post.size, c_pre.size, c_post.size]
     if min(sizes) < 20:
@@ -71,12 +84,30 @@ def scan_staggered_adoption(
                        note=(f"cell sizes {sizes} (treated pre/post, control "
                              f"pre/post); need at least 20 in each"))
 
-    r = diff_in_diff(t_pre, t_post, c_pre, c_post, n_boot=n_boot, seed=seed)
-    note = (f"{len(starts)} adopting units against "
-            f"{ctrl[unit].nunique()} never-adopters over the same months. "
+    n_treated_units = int(data.loc[is_treated, unit].nunique())
+    control_units = sorted(ctrl[unit].unique().tolist(), key=str)
+    if cluster:
+        r = cluster_diff_in_diff(
+            t_pre, t_post, c_pre, c_post,
+            units=(data.loc[is_treated & ~post, unit].to_numpy(),
+                   data.loc[post, unit].to_numpy(),
+                   ctrl.loc[c_pre_mask, unit].to_numpy(),
+                   ctrl.loc[c_post_mask, unit].to_numpy()),
+            n_boot=n_boot, seed=seed)
+        how = f"Interval from a two-stage bootstrap over units ({unit})."
+    else:
+        r = diff_in_diff(t_pre, t_post, c_pre, c_post, n_boot=n_boot, seed=seed)
+        how = "Interval resamples rows, not units."
+    shown = ", ".join(map(str, control_units[:8])) + (" ..." if len(control_units) > 8 else "")
+    note = (f"{n_treated_units} adopting units against "
+            f"{len(control_units)} never-adopters ({shown}) over the same months; "
+            f"not-yet-adopted units are not used as controls. "
             f"Treated {r.treated_pre:.3g} -> {r.treated_post:.3g}; "
             f"controls {r.control_pre:.3g} -> {r.control_post:.3g}. "
-            f"Cell sizes {sizes}.")
+            f"Cell sizes {sizes}. {how}")
+    if len(control_units) < 10:
+        note += (f" Only {len(control_units)} control units: the comparison "
+                 f"rests on their trend, so name them when quoting this.")
     if not r.robust:
         return Finding(claim, Verdict.NOISE, "staggered_adoption",
                        effect=f"{r.estimate:+.3g} [{r.ci_low:+.3g}, {r.ci_high:+.3g}]",

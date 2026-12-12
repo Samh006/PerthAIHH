@@ -24,6 +24,7 @@ from scipy import stats as sps
 __all__ = [
     "GroupedRateResult", "grouped_rate_test", "exact_binomial",
     "bonferroni", "benjamini_hochberg", "bootstrap_ci", "diff_in_diff",
+    "cluster_diff_in_diff",
     "cochran_armitage", "cramers_v", "poisson_cv", "two_proportion",
 ]
 
@@ -249,7 +250,12 @@ def diff_in_diff(
     treated_pre, treated_post, control_pre, control_post,
     n_boot: int = 2_000, seed: int = 0, max_n: Optional[int] = 4_000,
 ) -> DiDResult:
-    """Difference in differences on four samples of an outcome."""
+    """Difference in differences on four samples of an outcome.
+
+    Rows are resampled independently. If the intervention was assigned to
+    whole units, use `cluster_diff_in_diff` instead: this interval will be
+    too narrow.
+    """
     def stat(a, b, c, d):
         return (b.mean() - a.mean()) - (d.mean() - c.mean())
 
@@ -261,6 +267,54 @@ def diff_in_diff(
                   (treated_pre, treated_post, control_pre, control_post))
     return DiDResult(est, lo, hi, a.mean(), b.mean(), c.mean(), d.mean(),
                      a.size + b.size, c.size + d.size)
+
+
+def cluster_diff_in_diff(
+    treated_pre, treated_post, control_pre, control_post,
+    units, n_boot: int = 2_000, seed: int = 0, alpha: float = 0.05,
+) -> DiDResult:
+    """Difference in differences with a two-stage cluster bootstrap.
+
+    Use this when the intervention was assigned to whole units (communities,
+    clinics) rather than to rows. Resampling rows treats every visit as an
+    independent observation and gives an interval that is too narrow, because
+    visits in the same community share whatever else happened to it.
+
+    `units` is a 4-tuple of unit-label arrays aligned with the four samples.
+    Each bootstrap draw resamples units within each arm (keeping a unit's pre
+    and post rows together), then resamples rows within each drawn unit, so a
+    single-unit arm still carries its within-unit variance.
+    """
+    vals = [np.asarray(x, dtype=float) for x in
+            (treated_pre, treated_post, control_pre, control_post)]
+    labs = [np.asarray(u) for u in units]
+
+    def arm(pre_v, pre_u, post_v, post_u):
+        ids = sorted(set(pre_u.tolist()) | set(post_u.tolist()), key=str)
+        return [(pre_v[pre_u == i], post_v[post_u == i]) for i in ids]
+
+    t_arm = arm(vals[0], labs[0], vals[1], labs[1])
+    c_arm = arm(vals[2], labs[2], vals[3], labs[3])
+    rng = np.random.default_rng(seed)
+
+    def draw(arm_units):
+        pre_s = pre_n = post_s = post_n = 0.0
+        for k in rng.integers(0, len(arm_units), size=len(arm_units)):
+            p, q = arm_units[k]
+            if p.size:
+                pre_s += p[rng.integers(0, p.size, size=p.size)].sum(); pre_n += p.size
+            if q.size:
+                post_s += q[rng.integers(0, q.size, size=q.size)].sum(); post_n += q.size
+        if not pre_n or not post_n:
+            return np.nan
+        return post_s / post_n - pre_s / pre_n
+
+    out = np.array([draw(t_arm) - draw(c_arm) for _ in range(n_boot)])
+    lo, hi = np.nanquantile(out, [alpha / 2, 1 - alpha / 2])
+    a, b, c, d = vals
+    est = (b.mean() - a.mean()) - (d.mean() - c.mean())
+    return DiDResult(float(est), float(lo), float(hi), a.mean(), b.mean(), c.mean(),
+                     d.mean(), a.size + b.size, c.size + d.size)
 
 
 def cochran_armitage(successes, sizes, scores=None) -> tuple[float, float]:

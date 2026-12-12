@@ -89,7 +89,10 @@ def scan_small_numbers(
 
     cv = totals.map(poisson_cv)
     empty = totals[totals <= 0]
-    unstable = cv[(cv > cv_limit) & (totals > 0)].sort_values(ascending=False)
+    # stable sort, so ties (many groups share CV 100%) keep group order and the
+    # examples quoted below do not change from run to run
+    unstable = cv[(cv > cv_limit) & (totals > 0)].sort_values(ascending=False,
+                                                                 kind="mergesort")
     findings: list[Finding] = []
     if len(unstable) or len(empty):
         worst = ", ".join(f"{g} ({int(totals[g])} events, CV {cv[g]:.0%})"
