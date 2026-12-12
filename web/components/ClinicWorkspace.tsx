@@ -19,7 +19,8 @@ import { cascade, communities, monthly } from "@/lib/data";
  * browser only; nothing leaves the device.
  */
 
-const DONE_KEY = "clinic-followed-up";
+const STATUS_KEY = "clinic-followup-status";
+type St = "tried" | "done";
 const PICK_KEY = "clinic-selected";
 
 type Expected = Record<string, { tests: number | null; cartridges: number | null; lo: number; hi: number }>;
@@ -46,7 +47,7 @@ export default function ClinicWorkspace() {
     []
   );
   const [name, setName] = useState(clinics[0]?.name ?? "");
-  const [done, setDone] = useState<Set<string>>(new Set());
+  const [status, setStatus] = useState<Record<string, St>>({});
   const [show, setShow] = useState<"todo" | "all">("todo");
 
   // restore the last clinic and the ticks, after hydration
@@ -55,7 +56,7 @@ export default function ClinicWorkspace() {
       const q = new URLSearchParams(window.location.search).get("c");
       const saved = q ?? localStorage.getItem(PICK_KEY);
       if (saved && clinics.some((c) => c.name === saved)) setName(saved);
-      setDone(new Set(JSON.parse(localStorage.getItem(DONE_KEY) ?? "[]")));
+      setStatus(JSON.parse(localStorage.getItem(STATUS_KEY) ?? "{}"));
     } catch { /* storage unavailable: start fresh */ }
   }, [clinics]);
 
@@ -63,29 +64,31 @@ export default function ClinicWorkspace() {
     setName(v);
     try { localStorage.setItem(PICK_KEY, v); } catch {}
   };
-  const toggle = (visit: string) => {
-    setDone((prev) => {
-      const next = new Set(prev);
-      if (next.has(visit)) next.delete(visit); else next.add(visit);
-      try { localStorage.setItem(DONE_KEY, JSON.stringify([...next])); } catch {}
-      return next;
-    });
+  const save = (next: Record<string, St>) => {
+    try { localStorage.setItem(STATUS_KEY, JSON.stringify(next)); } catch {}
+    return next;
   };
+  // click the state a row is in to clear it; click the other to switch
+  const mark = (visit: string, s: St) =>
+    setStatus((prev) => {
+      const next = { ...prev };
+      if (next[visit] === s) delete next[visit]; else next[visit] = s;
+      return save(next);
+    });
 
   const c = clinics.find((x) => x.name === name) ?? clinics[0];
   const loops = cascade.openLoops
     .filter((l) => l.community === c.name)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  const nDone = loops.filter((l) => done.has(l.visit)).length;
-  const shown = show === "todo" ? loops.filter((l) => !done.has(l.visit)) : loops;
-  const resetClinic = () => {
-    setDone((prev) => {
-      const next = new Set(prev);
-      loops.forEach((l) => next.delete(l.visit));
-      try { localStorage.setItem(DONE_KEY, JSON.stringify([...next])); } catch {}
-      return next;
+  const nDone = loops.filter((l) => status[l.visit] === "done").length;
+  const nTried = loops.filter((l) => status[l.visit] === "tried").length;
+  const shown = show === "todo" ? loops.filter((l) => status[l.visit] !== "done") : loops;
+  const resetClinic = () =>
+    setStatus((prev) => {
+      const next = { ...prev };
+      loops.forEach((l) => delete next[l.visit]);
+      return save(next);
     });
-  };
 
   const byMonth = new Map(monthly.byCommunity.filter((r) => r.id === c.id).map((r) => [r.ym, r.n]));
   const first = MONTHS.findIndex((m) => (byMonth.get(m) ?? 0) > 0);
@@ -120,7 +123,8 @@ export default function ClinicWorkspace() {
                   </Badge>
                   <Info>
                     Months when testing fell well below this clinic&rsquo;s own level for
-                    the same season. A prompt to ask why, not a judgement.
+                    the same season. Fewer tests is not fewer cases: a closed road or a
+                    staff gap looks the same. A prompt to ask why, not good news.
                   </Info>
                 </span>
               )}
@@ -137,7 +141,7 @@ export default function ClinicWorkspace() {
           <Tile value={c.sameDayPct != null ? `${Math.round(c.sameDayPct)}%` : "—"}
                 label="Of treated visits, treated the same day" accent="var(--series-1)" />
           <Tile value={`${loops.length - nDone}`}
-                label={`Positives still to follow up (${loops.length} with no treatment recorded)`}
+                label={`Positives still to follow up${nTried ? `, ${nTried} not reached yet` : ""} (${loops.length} with no treatment recorded)`}
                 accent={loops.length - nDone > 0 ? "var(--critical)" : "var(--good)"} />
         </section>
 
@@ -148,9 +152,11 @@ export default function ClinicWorkspace() {
               <h2 style={{ margin: 0 }}>
                 Follow up{" "}
                 <Info>
-                  Positive results with no treatment recorded, oldest first. Tick one off
-                  once the nurse has acted. The list predicts nothing about anyone; a
-                  named nurse decides what happens.
+                  Positive results with no treatment recorded, oldest first. Mark
+                  &ldquo;No answer&rdquo; when contact is missed, so the team can agree who
+                  checks back and how. Losing touch is where these patients are lost:
+                  follow-up was completed for 7% of them. A named nurse decides what
+                  happens; the list predicts nothing about anyone.
                 </Info>
               </h2>
               <Tabs value={show} onValueChange={(v) => setShow(v as "todo" | "all")}>
@@ -163,7 +169,10 @@ export default function ClinicWorkspace() {
 
             <div className="stack" style={{ gap: 4 }}>
               <div className="row spread small">
-                <span><strong>{nDone}</strong> of {loops.length} done</span>
+                <span>
+                  <strong>{nDone}</strong> of {loops.length} done
+                  {nTried > 0 && <span className="muted"> &middot; {nTried} no answer yet, needs a fallback</span>}
+                </span>
                 {nDone > 0 && (
                   <Button variant="ghost" size="xs" onClick={resetClinic}>Reset this clinic</Button>
                 )}
@@ -185,12 +194,13 @@ export default function ClinicWorkspace() {
                     <TableRow>
                       <TableHead>Tested</TableHead><TableHead>Visit</TableHead>
                       <TableHead>Pathway</TableHead><TableHead>Referred</TableHead>
-                      <TableHead className="num">Done</TableHead>
+                      <TableHead className="num">Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {shown.map((l) => {
-                      const on = done.has(l.visit);
+                      const st = status[l.visit];
+                      const on = st === "done";
                       return (
                         <TableRow key={l.visit} className={on ? "rowdone" : undefined}>
                           <TableCell style={{ fontVariantNumeric: "tabular-nums" }}>{String(l.date)}</TableCell>
@@ -198,10 +208,19 @@ export default function ClinicWorkspace() {
                           <TableCell>{l.path}</TableCell>
                           <TableCell>{l.referred ? "Yes" : "No"}</TableCell>
                           <TableCell className="num">
-                            <Button size="xs" variant={on ? "secondary" : "outline"}
-                                    aria-pressed={on} onClick={() => toggle(l.visit)}>
-                              {on ? "✓ Done" : "Mark done"}
-                            </Button>
+                            <span className="row" style={{ gap: 6, justifyContent: "flex-end", flexWrap: "nowrap" }}>
+                              {!on && (
+                                <Button size="xs" variant="outline" aria-pressed={st === "tried"}
+                                        className={st === "tried" ? "pill pill-trivial" : undefined}
+                                        onClick={() => mark(l.visit, "tried")}>
+                                  No answer
+                                </Button>
+                              )}
+                              <Button size="xs" variant={on ? "secondary" : "outline"}
+                                      aria-pressed={on} onClick={() => mark(l.visit, "done")}>
+                                {on ? "✓ Done" : "Done"}
+                              </Button>
+                            </span>
                           </TableCell>
                         </TableRow>
                       );
