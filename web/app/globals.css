@@ -231,3 +231,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   .shell { padding: 0 14px 56px; }
   .tile .v { font-size: 23px; }
 }
+
+/* The table-view twin that every chart carries. */
+.tableview { margin-top: 10px; }
+.tableview > summary {
+  cursor: pointer; font-size: 12.5px; color: var(--text-2);
+  padding: 4px 0; width: fit-content;
+}
+.tableview > summary:hover { color: var(--text-1); }
+.tableview[open] > summary { margin-bottom: 8px; }

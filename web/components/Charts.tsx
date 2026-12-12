@@ -260,6 +260,34 @@ export function LineChart({
         </div>
       )}
       {yLabel && <div className="small muted" style={{ marginTop: 2 }}>{yLabel}</div>}
+
+      {/* The table-view twin. A tooltip must never be the only way to read a
+          value, so every point is also reachable as text and by keyboard. */}
+      <details className="tableview">
+        <summary>Show the numbers</summary>
+        <div className="tablewrap" style={{ maxHeight: 300, overflowY: "auto" }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Month</th>
+                {series.map((s) => <th key={s.name} className="num">{s.name}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {x.map((xv, i) => (
+                <tr key={xv}>
+                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{xv}</td>
+                  {series.map((s) => (
+                    <td key={s.name} className="num">
+                      {s.points[i] ? yFormat(s.points[i].y) : "\u2014"}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
   );
 }

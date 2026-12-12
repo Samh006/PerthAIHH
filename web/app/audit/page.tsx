@@ -125,16 +125,19 @@ export default function AuditPage() {
         </p>
         <BarList
           data={reliability.byInterpretation.map((i) => ({
-            label: i.name, value: i.n,
-            color: ["Invalid", "Indeterminate", "Aborted"].includes(i.name)
-              ? "var(--series-2)" : "var(--series-1)",
+            label: i.name,
+            value: i.n,
+            color: "var(--series-1)",
+            sub: ["Invalid", "Indeterminate", "Aborted"].includes(i.name)
+              ? "no usable result \u2014 needs a repeat swab"
+              : "usable result",
           }))}
           fmt={{ thousands: true }}
         />
         <p className="small muted">
-          Every analyser run by outcome. The two blue bars are usable results; the
-          orange ones are the {reliability.baseRate}% that failed and would need a
-          repeat swab.
+          Every analyser run by outcome. {reliability.baseRate}% produce no usable
+          result, which is the thing worth chasing — but not by device, clinic or
+          month, because none of those groupings explains it.
         </p>
       </section>
 
