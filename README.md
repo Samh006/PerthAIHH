@@ -2,11 +2,19 @@
 
 **Hack for Hearts — the SToPPING ARF challenge.** Perth AI, Curtin University, Saturday 12 December 2026.
 
-> One line: **a clinic-facing read of Strep A testing that shows what the point-of-care rollout actually changed, and refuses the claims the data cannot support.**
+> One line: **close the loop on every positive Strep A result. In this data, what goes with rheumatic fever isn't how fast people are treated; it's whether they're treated at all. The on-site analyser halves the number we lose.**
 
-- **Who it is for:** a remote clinic manager or regional PHU analyst who wants to know whether point-of-care testing is reaching people and shortening time to treatment.
-- **What they would do with it:** open it on Monday, see which communities have gone quiet on testing, and see the size of the treatment-delay gain in their own region.
+- **Who it is for:** a remote clinic nurse and clinic manager. Also a regional health service analyst, who wants to know whether point-of-care testing is reaching people and getting them treated.
+- **What they would do with it:** open it on Monday and work through the positive results with no treatment recorded. They'd see which communities have gone quiet on testing against their own same-season history, and how many positives their pathway loses.
 - **Where a person says yes:** every flag is a prompt for a phone call, never an action. A named clinic nurse decides. See [Human sign-off](#human-sign-off).
+
+### Everyone says the analyser saves two days. That isn't what matters.
+- **Speed doesn't move it.** Among people already on the register, rheumatic fever followed a positive result within six weeks after 18.4% of same-day treatments and 19.0% of treatments one to seven days later.
+- **Not being treated does.** It followed **40% of untreated positives (10 of 25) against 18.7% of treated ones (38 of 203)**, Fisher p=0.02. These are small numbers, and we say so.
+- **The analyser closes that gap.** Positives left untreated fall from **13.4% on the lab pathway to 7.4% with an analyser on site**, and stay at 13.2% in communities that never got one.
+- **The people lost are people the service lost touch with.** Follow-up was completed for 7% of them, against 42% of treated positives.
+
+So the tool we built closes the loop. **[`/loop`](web/app/loop/page.tsx)** on the site shows the cascade, the evidence, two tempting claims that fail, and the nurse's list. The live version would run on the analyser's own HL7 feed; see [Where we'd take it](#where-wed-take-it). Reproduce it with `python3 -I analysis/10_care_cascade.py data`. Checks C1–C5 in `scripts/verify_findings.py` re-derive every number.
 
 All data in `data/` is synthetic. No real patients, clinics, devices or staff.
 
@@ -19,8 +27,13 @@ All data in `data/` is synthetic. No real patients, clinics, devices or staff.
 | **1** | Point-of-care results come back in **0.70 h**; lab culture takes **84.0 h** | n=11,509 tests, whole population |
 | **2** | Where PoCT arrived, same-day treatment went **47.1% → 76.2%** of treated visits. The **5 communities that never got PoCT** (C003, C011, C012, C013, C034) stayed flat at **47.9%** | diff-in-diff against those 5, same calendar months: **−2.24 days**, 95% CI about [−2.6, −1.7], resampling whole communities |
 | **3** | **533** people tested positive or unresolved and were never treated or retested | 503 positives (55 referred), 30 abandoned invalid runs (1 retested) |
+| **4** | Untreated positives: **13.4% (lab) → 7.4% (analyser)**; ARF after an untreated positive **40% vs 18.7%** treated; same-day vs later **18.4% vs 19.0%** | `analysis/10_care_cascade.py`; register patients only, small numbers |
 
-Finding 2 is the answer to the Silver ask, and it is the strongest effect in the dataset.
+Finding 2 is the answer to the Silver ask. Finding 4 is where we take it: the analyser matters because of the people it stops us losing, not the hours it saves.
+
+**Two claims an AI assistant will hand you, and why they're wrong:**
+- *"Strep A positives predict rheumatic fever."* Raw r=+0.44, but it's testing volume. It falls to zero once volume is removed, and the raw link runs as strongly backwards in time as forwards.
+- *"Build an outbreak alarm."* Community-month positivity varies exactly as chance predicts (dispersion ratio 0.99). There are no outbreaks to find, so every alert would be false.
 
 ## What we trust, what we threw out, what we would not claim
 
@@ -47,6 +60,7 @@ Full audit, with every test and sample size: **[docs/FINDINGS.md](docs/FINDINGS.
 
 ## What we would not claim
 
+1. No claim that **faster treatment prevents rheumatic fever** (same-day vs later: 18.4% vs 19.0%), or that **the analyser cuts rheumatic fever directly** (23.7% vs 18.2%, p=0.33). The link we see runs through being treated at all, and rests on 10 events.
 1. No PoCT **sensitivity or specificity** against culture. Culture is less sensitive than the molecular test it would be judging. We report **96.8% concordance** (1,746 of 1,803 paired samples) and the discordance breakdown instead.
 2. No **Ct as bacterial load**. The manufacturer's label states the test is qualitative.
 3. No **ranking of clinics, operators, devices or communities** — barred by the house rules, and unsupported by the data anyway.
@@ -76,7 +90,7 @@ A map-first read of the data lives in [`web/`](web/README.md) — Next.js, stati
 cd web && npm install && npm run dev
 ```
 
-Five pages: the **map** (eight service measures, graduated circles or a density heatmap), **what it looks like** (presenting features, raw against adjusted), **did testing help** (the staggered rollout with placebo checks), **every field** (all 167 columns themed, each with its verdict), and **signal & noise** (every claim tested, including the failures).
+Six pages: the **map** (eight service measures, graduated circles or a density heatmap), **what it looks like** (presenting features, raw against adjusted), **did testing help** (the rollout against 5 never-PoCT communities, with placebo checks), **close the loop** (the care cascade, what goes with rheumatic fever afterwards, two tempting claims that fail, and the nurse's list), **every field** (all 167 columns themed, each with its verdict), and **signal & noise** (every claim tested, including the failures).
 
 No figure appears without its verdict attached. The site does not diagnose, triage, or rank communities.
 
@@ -158,9 +172,24 @@ Every number in this README comes from those, except the published figures we co
 - The cross-cohort link between the trial and the register is 49 ARF episodes. Narrative only, never a model.
 - The rollout comparison rests on **5 control communities**. 21 never got PoCT, but 16 of those are outside the trial and have no visits. The interval resamples whole communities. In simulation, a design with 5 controls still shows a false effect about 15% of the time, against the nominal 5%. The observed effect is far outside that range, but name the 5 when you quote it. It is a pooled before/after against never-adopters, not an event study: not-yet-rolled-out communities are not used as controls.
 
-## Next step
+## Where we'd take it
 
-The rollout result is the part worth carrying forward: it is measurable from data a health service already holds, and it answers a question a service actually asks. What real data would need is a governance agreement first, a reliable denominator per community, and a recording system where a missed dose and an unrecorded dose are distinguishable — which in this dataset they are not.
+**Close the loop live, on the analyser's own feed.** The point-of-care result exists the moment the swab is run, and the analyser already sends it as an HL7 message. So the loop can start then, with no new data entry for anyone:
+
+1. **The result arrives** on the feed. We parse it today (`analysis/09`), and de-duplicate it: the feed sends 39 messages twice.
+2. **A positive with no treatment recorded after a set number of days** lands on the clinic nurse's list.
+3. **A person says yes.** The nurse decides what happens. The community's Aboriginal Community Controlled Health Organisation decides what leaves the community, and in what form.
+4. **Measure the loop, not the community.** The share of positives treated, compared only with that clinic's own past, is the number a health service can change.
+
+**What real data would need:**
+- A governance agreement first.
+- A reliable denominator per community.
+- Treatment recorded in the same system as the result, so "untreated" means untreated and not "recorded elsewhere".
+- Enough register-linked outcomes to confirm the 40% vs 18.7% finding, which rests on 10 events here.
+
+**Who to partner with:** a remote clinic network already running point-of-care Strep A testing, alongside the regional RHD register team, and governed by the local ACCHO.
+
+The rollout result is still worth carrying forward on its own: it is measurable from data a health service already holds, and it answers a question a service actually asks.
 
 ---
 

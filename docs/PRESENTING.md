@@ -73,16 +73,21 @@ The projector shows each team's commit count through the day (never the address)
 
 | Time | Say |
 |---|---|
-| 0:00–0:20 | The problem, with one number: a lab result takes 84 hours, a point-of-care result takes 0.7. |
-| 0:20–1:00 | **Map page.** Pick a community; switch the metric to *time to result*. Show tests, positivity and same-day treatment. This is the Monday-morning use. |
-| 1:00–1:35 | **Did testing help.** Same-day treatment went from 47% to 76% of treated visits where PoCT arrived, and stayed flat at 47% in the 5 communities that never got it. Name the control group out loud: "five communities that never had an analyser, over the same months". Don't say 21 — 16 of those have no data. If asked about the interval: we resample whole communities, not visits, because the analyser was given to a community. |
-| 1:35–2:00 | **Signal & noise.** "We also built the clinic league table and the recurrence model. Both are noise — here are the p-values. We threw them away." |
+| 0:00–0:15 | **Hook.** "Everyone will tell you the on-site analyser saves two days. In this data, two days doesn't change what happens next." |
+| 0:15–0:40 | **Did testing help.** Same-day treatment 47% → 76% where the analyser arrived, flat at 47% in the 5 communities that never got one. Name them as "five communities that never had an analyser, over the same months". Never say 21. |
+| 0:40–1:15 | **Close the loop.** "Among people already on the register, rheumatic fever followed same-day and later treatment equally: 18% and 19%. It followed 40% of *untreated* positives, against 19% treated. Small numbers, 10 events, and we say so. The analyser's real value is the people it stops us losing: 13% untreated on the lab pathway, 7% with an analyser." |
+| 1:15–1:35 | **Tempting, and false** (same page). "An AI will tell you positives predict rheumatic fever: r=0.44. It's testing volume; it goes to zero. And there are no outbreaks to alarm on: 0.99 is chance." |
+| 1:35–2:00 | **The nurse's list, and where we'd take it.** Pick a clinic and show its untreated positives, oldest first. "The analyser already sends every result as an HL7 message, so the loop can start the moment the swab is run, with no new data entry. A nurse decides; the community decides what leaves." |
 
-Have the site already open on `localhost` with the four tabs loaded, because of the 15-second HDMI rule. It is a static export, so `cd web && npx serve out` works with no build step and no network.
+**If a judge asks:**
+- *Why trust 10 events?* "We don't, fully. It's a lead to confirm. What's solid is that speed made no difference, and that the analyser halves untreated positives, against controls that stayed flat."
+- *Isn't a list of patients triage?* "It ranks no one and predicts nothing. It lists results already in the record, for the nurse who owns them." Add what the specialist said.
+
+Have the site already open on `localhost` with the tabs loaded (Did testing help, Close the loop), because of the 15-second HDMI rule. It is a static export, so `cd web && npx serve out` works with no build step and no network.
 
 If there is a spare 10 seconds, the **What it looks like** page is the best single thing to show: sore throat looks protective in the raw data (−12.6pp) and is null once you compare like with like (+1.0pp). It is a one-screen demonstration of the honesty criterion.
 
-That last 25 seconds is the differentiator. Most teams will present the league table or the risk model. Being the team that tested and discarded them, with numbers on screen, is the strongest available use of the slot and directly answers the 20-point honesty criterion.
+The differentiator is the middle minute. Every team has an AI assistant, and most will present "faster testing prevents rheumatic fever", an outbreak alarm, or a chatbot that answers anything. We show that speed doesn't matter here but completion does, and we disprove the two claims an assistant hands you. That answers the 20-point honesty criterion and gives a concrete thing a service would build next.
 
 ## The day
 
