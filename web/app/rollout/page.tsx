@@ -26,6 +26,10 @@ export default function RolloutPage() {
   const rollout = communities
     .filter((c) => c.poctStart)
     .sort((a, b) => String(a.poctStart).localeCompare(String(b.poctStart)));
+  // the never-PoCT communities that actually contribute data as controls
+  const controls = communities
+    .filter((c) => !c.poctStart && c.tests > 0)
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="stack" style={{ paddingTop: 26 }}>
@@ -44,17 +48,21 @@ export default function RolloutPage() {
         <p className="small muted">
           The comparison group is the never-adopters only. Communities that were
           still waiting are not used as controls, because they adopt later and
-          would carry the effect into the control arm.
+          would carry the effect into the control arm. And of the{" "}
+          {summary.communities - summary.communities_with_poct} that never got an
+          analyser, only <strong>{controls.length}</strong> were in the testing
+          program at all ({controls.map((c) => c.name).join(", ")}). The others
+          have no visits, so the comparison rests on those {controls.length}.
         </p>
       </section>
 
       <section className="tiles">
         <Tile value={String(time?.effect?.split(" ")[0] ?? "—")} unit="days"
-              label="Change in time to treatment, against communities still waiting"
+              label={`Change in time to treatment, against the ${controls.length} communities that never got one`}
               accent="var(--series-1)" />
         <Tile value={"47 \u2192 76%"} label="Treated the same day, before and after an analyser arrived"
               accent="var(--series-1)" />
-        <Tile value={"47 \u2192 47%"} label="Treated the same day in the communities that never got one" />
+        <Tile value={"47 \u2192 47%"} label={`Treated the same day in the ${controls.length} communities that never got one, same months`} />
         <Tile value={`${fpr?.effect?.split(" ")[0] ?? "0/3"}`}
               label="Placebo communities that showed a false effect" />
       </section>

@@ -213,12 +213,11 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
     });
   }, [ready, metric, mode, placed, breaks, max, min]);
 
+  // Alphabetical, never by value: a table of communities sorted by a measure
+  // is a league table, and the ground rules bar ranking communities.
   const sorted = useMemo(
-    () =>
-      [...placed].sort(
-        (a, b) => (Number(metric.get(b)) || -1) - (Number(metric.get(a)) || -1)
-      ),
-    [placed, metric]
+    () => [...placed].sort((a, b) => a.name.localeCompare(b.name)),
+    [placed]
   );
 
   return (
@@ -313,8 +312,9 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
         <div className="tablewrap" style={{ maxHeight: 420, overflowY: "auto" }}>
           <table>
             <caption className="small muted" style={{ captionSide: "top", padding: "8px 12px", textAlign: "left" }}>
-              Every community, sorted by {metric.label.toLowerCase()}. This table is
-              the accessible equivalent of the map.
+              Every community, A to Z, showing {metric.label.toLowerCase()}. This
+              table is the accessible equivalent of the map. It is deliberately not
+              sorted by value, because that would rank communities.
             </caption>
             <thead>
               <tr>
