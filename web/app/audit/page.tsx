@@ -1,6 +1,6 @@
 import { BarList } from "@/components/Charts";
 import { Verdict, VerdictKey } from "@/components/Verdict";
-import { audit, reliability } from "@/lib/data";
+import { audit, benchmarks, reliability } from "@/lib/data";
 import { n, pval } from "@/lib/format";
 
 export const metadata = { title: "Signal and noise · Strep A Atlas" };
@@ -13,6 +13,20 @@ const GROUPS: { title: string; verdicts: string[]; blurb: string }[] = [
   { title: "Tested and discarded", verdicts: ["noise", "trivial", "underpowered"],
     blurb: "Each of these is a claim somebody would reasonably make. None survived." },
 ];
+
+
+const AGREE: Record<string, { icon: string; label: string; help: string; colour: string }> = {
+  opposes:    { icon: "\u2716", label: "Points the other way", colour: "var(--critical)",
+                help: "Our result contradicts the published one. Do not build on ours." },
+  consistent: { icon: "\u2713", label: "Consistent", colour: "var(--good)",
+                help: "Ours sits where the published evidence says it should." },
+  supports:   { icon: "\u2714", label: "Backs our refusal", colour: "var(--good)",
+                help: "The outside evidence is why we refuse to make a claim here." },
+  // not --neutral: that token is a surface fill (#efefef light, #383838 dark)
+  // and is unreadable as text in either mode.
+  context:    { icon: "\u25cb", label: "Context", colour: "var(--text-2)",
+                help: "Not a pass or a fail: it tells you how to read ours." },
+};
 
 export default function AuditPage() {
   const f = audit.findings;
@@ -78,6 +92,80 @@ export default function AuditPage() {
           </section>
         );
       })}
+
+
+      <section className="card stack" style={{ gap: 14 }}>
+        <div>
+          <h2>Measured here, published elsewhere</h2>
+          <p className="small muted">
+            The data is synthetic, but it was generated to mirror real
+            epidemiology &mdash; so the published literature is a fair test of
+            whether a result is plausible. Nothing here is <em>joined</em> to
+            real data: the communities are invented. These compare the finding,
+            not the record. Every figure survived adversarial verification;
+            provenance is in{" "}
+            <code>docs/EXTERNAL-BENCHMARKS.md</code>.
+          </p>
+        </div>
+
+        <div className="stack" style={{ gap: 16 }}>
+          {benchmarks.comparisons.map((c) => {
+            const a = AGREE[c.agreement] ?? AGREE.context;
+            return (
+              <div key={c.question} className="stack"
+                   style={{ gap: 8, borderLeft: `3px solid ${a.colour}`, paddingLeft: 12 }}>
+                <div className="row" style={{ gap: 10 }}>
+                  <strong style={{ fontSize: 14.5 }}>{c.question}</strong>
+                  {/* The colour rides on the icon and the rule; the words stay in
+                      a text ink, so the label is readable and meaning never
+                      rests on hue alone. */}
+                  <span className="small" title={a.help}
+                        style={{ fontWeight: 600, color: "var(--text-1)" }}>
+                    <span aria-hidden="true" style={{ color: a.colour }}>{a.icon}</span>{" "}
+                    {a.label}
+                  </span>
+                </div>
+                <div className="grid2" style={{ gap: 12 }}>
+                  <div className="stack" style={{ gap: 2 }}>
+                    <span className="eyebrow">{c.oursLabel}</span>
+                    <span style={{ fontVariantNumeric: "tabular-nums" }}>{c.ours}</span>
+                  </div>
+                  <div className="stack" style={{ gap: 2 }}>
+                    <span className="eyebrow">Published</span>
+                    <span style={{ fontVariantNumeric: "tabular-nums" }}>{c.published}</span>
+                    <span className="small muted">{c.what} &middot; {c.source}</span>
+                  </div>
+                </div>
+                <p className="small">{c.reading}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="card stack" style={{ gap: 12, borderLeft: "3px solid var(--warning)" }}>
+        <div>
+          <h3>What we deliberately do not compare against</h3>
+          <p className="small muted">
+            Each of these looks like an obvious benchmark and is not one. A
+            figure you cannot source is worse than no figure, so the failures are
+            recorded rather than quietly dropped.
+          </p>
+        </div>
+        <div className="tablewrap">
+          <table>
+            <thead><tr><th>Not used</th><th>Why</th></tr></thead>
+            <tbody>
+              {benchmarks.notCompared.map((x) => (
+                <tr key={x.what}>
+                  <td style={{ whiteSpace: "nowrap" }}>{x.what}</td>
+                  <td>{x.why}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <section className="card stack" style={{ gap: 14 }}>
         <div>

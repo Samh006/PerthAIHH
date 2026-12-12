@@ -219,6 +219,14 @@ no ranking of communities. The constraint is already in the build.
 
 ---
 
+## Where this lives in the site
+
+These comparisons are rendered on the **Signal & noise** page as "Measured here,
+published elsewhere", with the refused comparisons beneath them. The data is
+emitted by `web/scripts/build_data.py` into `web/public/data/benchmarks.json`;
+our side of each comparison is computed from the dataset rather than typed in,
+so it cannot drift.
+
 ## What this means for the site
 
 The overlap worth shipping is a **"measured here / published elsewhere" column**

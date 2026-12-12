@@ -347,6 +347,117 @@ def main() -> int:
         "n": f.n, "note": f.note} for f in rep.findings],
        "counts": rep.counts()}, "audit")
 
+    # -- external benchmarks -----------------------------------------------
+    # Our communities are invented, so nothing real can be JOINED to them. What
+    # can be compared is the finding itself, against published values. Every
+    # figure here survived adversarial verification; the ones that did not are
+    # listed under notCompared, because a benchmark you cannot source is worse
+    # than no benchmark. Full provenance: docs/EXTERNAL-BENCHMARKS.md
+    linked = int(ds["arf_episodes"]["preceding_gas_visit_id"].notna().sum())
+    n_arf = int(ds["arf_episodes"].shape[0])
+    # the joined view's missing rate: a test with no treatment row recorded
+    blank_tx = float(vt["days_to_treatment"].isna().mean() * 100)
+
+    benchmarks = {
+        "comparisons": [
+            {
+                "question": "Does lower prophylaxis adherence predict recurrence?",
+                "oursLabel": "This dataset, time-ordered",
+                "ours": "OR 1.021 [1.006, 1.036] per +10pp; "
+                        "OR 0.888 [0.808, 0.977] below 80%",
+                "published": "OR 0.83 per +10pp; OR 4.00 below 80%",
+                "source": "de Dassel et al., J Am Heart Assoc 2018;7(24):e010223",
+                "what": "NT RHD register linked to NT hospital admissions, case-control",
+                "agreement": "opposes",
+                "reading": "Both of ours point the opposite way to the best-established "
+                           "effect in the field, and are 'significant' only because n is "
+                           "large. That is why we did not build a recurrence model.",
+            },
+            {
+                "question": "Does the point-of-care test agree with culture?",
+                "oursLabel": "This dataset, paired swabs",
+                "ours": f"{r(agree / n_paired * 100)}% concordance "
+                        f"({agree:,} of {n_paired:,})",
+                "published": "85.0% sensitivity / 81.0% specificity (remote school "
+                             "surveillance); 97.5% / 95.1% pooled clinical",
+                "source": "Pickering et al., CMI Communications 2026 (Kimberley WA, "
+                          "n=183); Dubois et al., Clin Microbiol Infect 2021 meta-analysis",
+                "what": "Molecular GAS point-of-care testing against culture",
+                "agreement": "consistent",
+                "reading": "Ours sits between the two, which is what you would expect. "
+                           "Pickering's lower figures come from culture swabs that "
+                           "travelled days at 4-8C in a low-prevalence school population "
+                           "- a degraded reference standard, not a worse test.",
+            },
+            {
+                "question": "Is a register's treatment field the same as adherence?",
+                "oursLabel": "This dataset",
+                "ours": f"{r(blank_tx)}% of tests have no treatment recorded",
+                "published": "Under-reported in all jurisdictions; NSW covers only "
+                             "consenting patients (44%, later 72%); 2021-22 follow-up "
+                             "incomplete",
+                "source": "AIHW ARF and RHD report; de Dassel et al., PLoS One 2017 (NT)",
+                "what": "What national RHD registers actually capture",
+                "agreement": "supports",
+                "reading": "The external evidence says a register records delivery, not "
+                           "adherence, and under-counts it. That is exactly why we say "
+                           "'register-recorded delivery' and refuse to impute the blanks.",
+            },
+            {
+                "question": "How much of the Strep A to ARF pathway can we see?",
+                "oursLabel": "This dataset",
+                "ours": f"{linked} of {n_arf:,} ARF episodes "
+                        f"({r(linked / n_arf * 100)}%) link to a Strep A visit",
+                "published": "Registers miss about 25% of Indigenous hospitalised ARF "
+                             "and roughly 55% of hospitalised RHD; 52.9% of "
+                             "screen-detected definite RHD had no prior diagnosis",
+                "source": "Agenson et al., Int J Environ Res Public Health 2020;17(15):5505; "
+                          "Roberts et al., Circulation 2014;129(19):1953-61",
+                "what": "Completeness of Australian ARF/RHD registers",
+                "agreement": "context",
+                "reading": "Weak linkage is what register-shaped data looks like in the "
+                           "real world too. It is a reason not to model the pathway here, "
+                           "not evidence that this dataset is broken.",
+            },
+            {
+                "question": "Can regions be ranked on ARF rate per 100,000?",
+                "oursLabel": "This dataset",
+                "ours": "Trap: the apparent ranking is a notification-reporting artefact",
+                "published": "No verified national rate survived checking; AIHW publishes "
+                             "no national trend series at all",
+                "source": "AIHW ARF and RHD report, notes",
+                "what": "Whether a comparable national rate exists",
+                "agreement": "supports",
+                "reading": "Registers commenced between 1997 and 2023 with different "
+                           "inclusion rules, so there is no valid national rate to rank "
+                           "against. Our own ranking fails for a different reason, and "
+                           "both say the same thing: do not rank.",
+            },
+        ],
+        "notCompared": [
+            {"what": "A national ARF/RHD trend line",
+             "why": "None exists. Registers started at different dates (NT 1997, Qld and "
+                    "WA 2009, SA 2012, NSW 2016, Victoria 2023) with different inclusion "
+                    "rules, and AIHW declines to publish a national series."},
+            {"what": "ARF incidence per 100,000 by Indigenous status",
+             "why": "Every candidate figure, including the often-quoted NT rate, failed "
+                    "verification. It would have to be re-sourced from the current "
+                    "edition first."},
+            {"what": "A national secondary-prophylaxis adherence percentage",
+             "why": "Every candidate statistic failed verification. Only the measurement "
+                    "limits survived, and those are in the table above."},
+            {"what": "Any real geography overlaid on the map",
+             "why": "Our communities and coordinates are invented, so a real boundary "
+                    "under them would imply a real place. AIHW register geography is "
+                    "jurisdiction-defined 'region of management' and is not a national "
+                    "layer in any case."},
+            {"what": "Real patient, community or trial data of any kind",
+             "why": "Nothing real goes into this tool. The dataset is synthetic by "
+                    "design, and community data belongs to communities."},
+        ],
+    }
+    j(benchmarks, "benchmarks")
+
     # -- categorise every column ------------------------------------------
     THEMES = {
         "Where": ["region", "community", "clinic", "lat", "lon", "remoteness",
