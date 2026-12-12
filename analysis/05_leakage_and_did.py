@@ -1,6 +1,9 @@
-import csv, sys, os, math, statistics, random
+import argparse, csv, os, math, statistics, random
 from collections import Counter, defaultdict
-D=sys.argv[1]
+parser = argparse.ArgumentParser()
+parser.add_argument("data", help="directory of CSV files")
+D = parser.parse_args().data
+
 def rd(n):
     with open(os.path.join(D,n), newline='', encoding='utf-8') as f: return list(csv.DictReader(f))
 pts=rd('patients.csv'); rhd=rd('rhd_diagnoses.csv'); surg=rd('surgery.csv'); adh=rd('adherence_summary.csv')

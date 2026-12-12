@@ -22,13 +22,16 @@ the static export away from `out/`. Just stop dev first.
 
 The build is a **static export** — `out/` is plain HTML, CSS and JS with no server, so it can be served from anywhere including GitHub Pages.
 
-## The five pages
+## The eight pages
 
 | Page | What it answers |
 |---|---|
 | **Map** | Where tests, positives and treatment delays are, on an OpenStreetMap base bounded to Australia |
+| **My clinic** | The clinic's follow-up list and service measures |
 | **What it looks like** | Which presenting features carry information — and why the raw numbers mislead |
 | **Did testing help** | The staggered-rollout comparison, with placebo checks |
+| **Close the loop** | Where positive results fall out of care and what needs human follow-up |
+| **Forecasting** | What workload can be planned for, and why infection cannot be forecast |
 | **Every field** | All 167 columns grouped into nine themes, each with its verdict |
 | **Signal & noise** | Every claim tested, including the ones that failed |
 
