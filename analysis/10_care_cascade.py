@@ -1,4 +1,4 @@
-import csv, sys, os, math, statistics
+import argparse, csv, os, math, statistics
 from collections import defaultdict
 
 def pearson(a, b):
@@ -11,7 +11,10 @@ def pearson(a, b):
     den = (sum(x * x for x in da) * sum(y * y for y in db)) ** 0.5
     return num / den if den else float("nan")
 
-D=sys.argv[1]
+parser = argparse.ArgumentParser()
+parser.add_argument("data", help="directory of CSV files")
+D = parser.parse_args().data
+
 def rd(n):
     with open(os.path.join(D,n), newline='', encoding='utf-8') as f: return list(csv.DictReader(f))
 

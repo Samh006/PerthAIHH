@@ -1,6 +1,9 @@
-import csv, sys, os, math, statistics
+import argparse, csv, os, math, statistics
 from collections import defaultdict, Counter
-D=sys.argv[1]
+parser = argparse.ArgumentParser()
+parser.add_argument("data", help="directory of CSV files")
+D = parser.parse_args().data
+
 def rd(n):
     with open(os.path.join(D,n), newline='', encoding='utf-8') as f: return list(csv.DictReader(f))
 
