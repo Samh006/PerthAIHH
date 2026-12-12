@@ -430,8 +430,115 @@ def main() -> int:
                             runs["interpretation"].value_counts().items()],
        "tests": rel}, "reliability")
 
+    # -- close the loop: the care cascade (mirrors analysis/10) -------------
+    j(care_cascade(ds, vt, comm), "cascade")
+
     print("done")
     return 0
+
+
+def care_cascade(ds: Dataset, vt: pd.DataFrame, comm: pd.DataFrame) -> dict:
+    """Where positives fall out of care, and what that goes with.
+
+    Every number here is also produced by analysis/10_care_cascade.py and
+    checked by scripts/verify_findings.py (IDs C1-C5).
+    """
+    from scipy.stats import fisher_exact
+
+    out = ds["gas_outcomes"][["visit_id", "follow_up_completed"]]
+    x = vt.merge(out, on="visit_id", how="left")
+    x["treated"] = x["treated_for_gas_skin_infection"].eq("Yes")
+    x["followed"] = x["follow_up_completed"].eq("Yes")
+    start = pd.to_datetime(x["poct_start_date"])
+    x["group"] = np.where(start.isna(), "never",
+                          np.where(x["visit_date"] >= start, "after", "before"))
+
+    # 1. the cascade by pathway
+    steps = []
+    for path, label in [("PoCT", "On-site analyser"), ("Laboratory culture", "Sent to a lab")]:
+        d = x[x["test_type"] == path]
+        pos = d[d["positive"]]
+        steps.append({"path": label, "tested": int(len(d)), "resolved": int(d["resolved"].sum()),
+                      "positive": int(len(pos)), "treated": int(pos["treated"].sum()),
+                      "followedUp": int((pos["treated"] & pos["followed"]).sum()),
+                      "untreatedPct": r((~pos["treated"]).mean() * 100)})
+    P = x[x["positive"]]
+    by_group = [{"group": g, "label": lab, "untreated": int((~d["treated"]).sum()), "n": int(len(d)),
+                 "pct": r((~d["treated"]).mean() * 100)}
+                for g, lab in [("before", "Before their analyser"), ("after", "After their analyser"),
+                               ("never", "Never had one")]
+                for d in [P[P["group"] == g]]]
+    follow = {"untreated": [int(P.loc[~P.treated, "followed"].sum()), int((~P.treated).sum())],
+              "treated": [int(P.loc[P.treated, "followed"].sum()), int(P.treated.sum())]}
+
+    # 2. what goes with ARF afterwards (register patients only: the only ARF we can see)
+    after = set(ds["arf_episodes"]["preceding_gas_visit_id"].dropna())
+    parts = ds["gas_participants"][["participant_id", "patient_id"]]
+    R = P.merge(parts, on="participant_id", how="left").dropna(subset=["patient_id"])
+    R = R.assign(arf=R["visit_id"].isin(after))
+
+    def compare(mask_a, label_a, mask_b, label_b):
+        a, b = R[mask_a], R[mask_b]
+        ka, kb = int(a["arf"].sum()), int(b["arf"].sum())
+        _, p = fisher_exact([[ka, len(a) - ka], [kb, len(b) - kb]])
+        return {"a": {"label": label_a, "k": ka, "n": int(len(a)), "pct": r(ka / len(a) * 100)},
+                "b": {"label": label_b, "k": kb, "n": int(len(b)), "pct": r(kb / len(b) * 100)},
+                "p": r(p, 3), "verdict": "signal" if p < 0.05 else "noise"}
+
+    treat = compare(~R.treated, "Not treated", R.treated, "Treated")
+    speed = compare(R.treated & R.same_day, "Treated the same day",
+                    R.treated & ~R.same_day, "Treated 1-7 days later")
+    rs = pd.to_datetime(R["poct_start_date"])
+    on_site = R["visit_date"] >= rs
+    analyser = compare(on_site, "Analyser on site", ~on_site, "Lab pathway")
+
+    # 3. tempting claim: "positives predict ARF" -- region-months, region and
+    #    calendar-month means removed, then test volume removed
+    full = x[x["visit_date"] < "2025-12-01"].assign(ym=lambda d: d["visit_date"].dt.strftime("%Y-%m"))
+    rm = (full.groupby(["region_id", "ym"]).agg(pos=("positive", "sum"), tests=("positive", "size"))
+          .reset_index())
+    mc = ds["monthly_counts"].rename(columns={"year_month": "ym"})[["region_id", "ym", "arf_cases"]]
+    rm = rm.merge(mc, on=["region_id", "ym"]).sort_values(["region_id", "ym"]).reset_index(drop=True)
+
+    def tw(s, d):
+        s = s - s.groupby(d["region_id"]).transform("mean")
+        return s - s.groupby(d["ym"]).transform("mean")
+
+    lags = []
+    for lag in (-2, -1, 0, 1, 2, 3):
+        d = rm.assign(arf=rm.groupby("region_id")["arf_cases"].shift(-lag)).dropna(subset=["arf"])
+        P0, T0, A0 = tw(d["pos"].astype(float), d), tw(d["tests"].astype(float), d), tw(d["arf"].astype(float), d)
+        beyond = P0 - (P0 * T0).sum() / (T0 * T0).sum() * T0
+        lags.append({"lag": lag, "raw": r(np.corrcoef(P0, A0)[0, 1], 2),
+                     "beyondVolume": r(np.corrcoef(beyond, A0)[0, 1], 2)})
+
+    # 4. tempting claim: "an outbreak alarm" -- is there excess variation at all?
+    cells = (full.groupby(["community_id", "ym"])["positive"].agg(["sum", "size"]))
+    cells = cells[cells["size"] >= 5]
+    p0 = cells["sum"].sum() / cells["size"].sum()
+    disp = float((((cells["sum"] - cells["size"] * p0) ** 2) / (cells["size"] * p0 * (1 - p0))).sum()
+                 / (len(cells) - 1))
+
+    # 5. the nurse's list: every positive with no treatment recorded. Sorted
+    #    by community name then date -- never by any measure.
+    U = P[~P["treated"]].sort_values(["community_name", "visit_date"])
+    open_loops = [{"visit": v.visit_id, "date": v.visit_date, "community": v.community_name,
+                   "clinic": v.clinic_name, "path": "Analyser" if v.test_type == "PoCT" else "Lab",
+                   "referred": v.referred_for_follow_up == "Yes", "followedUp": bool(v.followed)}
+                  for v in U.itertuples()]
+
+    # 6. loop closure over time: share of positives treated, by quarter and pathway
+    q = P.assign(q=P["visit_date"].dt.to_period("Q").astype(str))
+    q = q[q["visit_date"] < "2025-12-01"]
+    closure = [{"q": k[0], "path": "Analyser" if k[1] == "PoCT" else "Lab",
+                "treatedPct": r(d["treated"].mean() * 100), "n": int(len(d))}
+               for k, d in q.groupby(["q", "test_type"])]
+
+    return {"steps": steps, "byGroup": by_group, "followUp": follow,
+            "arf": {"treat": treat, "speed": speed, "analyser": analyser,
+                    "registerPositives": int(len(R))},
+            "predictsArf": lags, "dispersion": r(disp, 2), "dispersionCells": int(len(cells)),
+            "openLoops": open_loops, "closure": closure}
 
 
 if __name__ == "__main__":

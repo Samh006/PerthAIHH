@@ -6,6 +6,7 @@ import symptoms from "@/public/data/symptoms.json";
 import audit from "@/public/data/audit.json";
 import categories from "@/public/data/categories.json";
 import reliability from "@/public/data/reliability.json";
+import cascade from "@/public/data/cascade.json";
 
 export type Community = (typeof communities)[number];
 export type Region = (typeof regions)[number];
@@ -13,7 +14,9 @@ export type Finding = (typeof audit)["findings"][number];
 export type Column = (typeof categories)["columns"][number];
 export type Symptom = (typeof symptoms)["symptoms"][number];
 
-export { summary, communities, regions, monthly, symptoms, audit, categories, reliability };
+export type OpenLoop = (typeof cascade)["openLoops"][number];
+
+export { summary, communities, regions, monthly, symptoms, audit, categories, reliability, cascade };
 
 /** Metrics the map can colour by. Each one is a service measure -- something a
  *  health service can change -- not a judgement about a community. */
