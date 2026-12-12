@@ -5,6 +5,12 @@ import { n, pval } from "@/lib/format";
 
 export const metadata = { title: "What it looks like · Strep A Atlas" };
 
+/** Signed percentage points with a real minus sign, e.g. +1.0pp / \u221212.6pp. */
+function pp(v: number | null | undefined): string {
+  if (v == null) return "\u2014";
+  return `${v > 0 ? "+" : v < 0 ? "\u2212" : ""}${Math.abs(v).toFixed(1)}pp`;
+}
+
 export default function PresentationPage() {
   const s = symptoms.symptoms;
   const sores = s.find((x) => x.name === "Skin sores present")!;
@@ -46,8 +52,10 @@ export default function PresentationPage() {
         </p>
         <p>
           It is not. Once you compare like with like, the effect disappears:{" "}
-          <strong>{throat.diff}pp raw becomes {throat.adjDiff}pp</strong> within
-          syndrome. Anyone shipping the raw number would be telling clinicians that
+          <strong>
+            {pp(throat.diff)} raw becomes {pp(throat.adjDiff)}
+          </strong>{" "}
+          within syndrome. Anyone shipping the raw number would be telling clinicians that
           a sore throat makes Strep A less likely, which is the opposite of useful.
         </p>
       </section>
@@ -92,8 +100,8 @@ export default function PresentationPage() {
                   <td className="num">{n(x.withN)}</td>
                   <td className="num">{x.withPositivity}%</td>
                   <td className="num">{x.withoutPositivity}%</td>
-                  <td className="num">{x.diff! > 0 ? "+" : ""}{x.diff}pp</td>
-                  <td className="num"><strong>{x.adjDiff! > 0 ? "+" : ""}{x.adjDiff}pp</strong></td>
+                  <td className="num">{pp(x.diff)}</td>
+                  <td className="num"><strong>{pp(x.adjDiff)}</strong></td>
                   <td className="num">{pval(x.q)}</td>
                   <td><Verdict v={x.verdict} /></td>
                 </tr>
