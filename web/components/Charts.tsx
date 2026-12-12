@@ -497,7 +497,8 @@ export function Scatter({
               <TableRow><TableHead>Community</TableHead><TableHead className="num">{xLabel}</TableHead><TableHead className="num">{yLabel}</TableHead></TableRow>
             </TableHeader>
             <TableBody>
-              {[...points].sort((a, b) => b.x - a.x).map((p) => (
+              {/* alphabetical: a list sorted by a rate is a ranking, which the ground rules bar */}
+              {[...points].sort((a, b) => a.label.localeCompare(b.label)).map((p) => (
                 <TableRow key={p.label}>
                   <TableCell>{p.label}</TableCell>
                   <TableCell className="num">{fx(p.x)}</TableCell>

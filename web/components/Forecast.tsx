@@ -96,8 +96,8 @@ export default function Forecast({ f }: { f: F }) {
         ) : (
           <>
             Infection is not. The season barely helps, and an error of{" "}
-            {season.toFixed(2)} against a typical {mean} positives is most of the
-            quantity being predicted. Positivity varies no more than chance, and
+            {season.toFixed(2)} against a typical {mean} positives is nearly half of
+            the quantity being predicted. Positivity varies no more than chance, and
             positives do not lead rheumatic fever. So we forecast cartridges and
             staffing for the coming season &mdash; not outbreaks.
           </>

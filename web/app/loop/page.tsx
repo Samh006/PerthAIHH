@@ -316,7 +316,7 @@ export default function LoopPage() {
           yFmt={{ decimals: 0 }}
         />
         <p className="small">
-          The two track each other closely (r = 0.61). A map coloured by positives would
+          The two move together (r &asymp; 0.6). A map coloured by positives would
           be a map of testing effort, not of disease &mdash; and the spread between
           communities is{" "}
           <strong>{cascade.hotspots.dispersion.toFixed(2)}&times; chance</strong>, which is
