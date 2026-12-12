@@ -89,6 +89,8 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
       map.current.on("mouseout", () => map.current.scrollWheelZoom.disable());
 
       layer.current = L.current.layerGroup().addTo(map.current);
+      // The container gets its height from CSS, so measure after layout.
+      requestAnimationFrame(() => map.current?.invalidateSize(false));
       setReady(true);
     })();
     return () => {
@@ -118,17 +120,32 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
           return [c.lat, c.lon, Math.max(0.08, (v as number) / max)];
         })
         .filter(Boolean) as [number, number, number][];
-      heat.current = (Lf as any).heatLayer(pts, {
-        radius: 34,
-        blur: 24,
-        maxZoom: 9,
-        minOpacity: 0.25,
-        // sequential blue, light -> dark, so intensity reads as magnitude
-        gradient: {
-          0.0: SEQ[0], 0.2: SEQ[1], 0.4: SEQ[2],
-          0.6: SEQ[3], 0.8: SEQ[5], 1.0: SEQ[6],
-        },
-      }).addTo(map.current);
+
+      // leaflet.heat sizes its canvas from map.getSize() and then calls
+      // getImageData(0, 0, w, h). A map that has not been laid out yet reports
+      // 0, and getImageData(0,0,0,0) throws IndexSizeError straight out of
+      // .addTo(). So measure first, and never let the plugin crash the page.
+      map.current.invalidateSize(false);
+      const size = map.current.getSize();
+      if (pts.length && size.x > 0 && size.y > 0) {
+        try {
+          heat.current = (Lf as any).heatLayer(pts, {
+            radius: 34,
+            blur: 24,
+            maxZoom: 9,
+            minOpacity: 0.25,
+            // sequential blue, light -> dark, so intensity reads as magnitude
+            gradient: {
+              0.0: SEQ[0], 0.2: SEQ[1], 0.4: SEQ[2],
+              0.6: SEQ[3], 0.8: SEQ[5], 1.0: SEQ[6],
+            },
+          }).addTo(map.current);
+        } catch {
+          heat.current = null;
+          setHasHeat(false); // fall back to circles rather than a broken view
+          setMode("circles");
+        }
+      }
     }
 
     placed.forEach((c) => {
@@ -222,11 +239,13 @@ export default function AtlasMap({ communities }: { communities: Community[] }) 
 
       <p className="small muted">{metric.help}</p>
 
-      <div className="maparea" ref={holder} role="img"
-           aria-label={`Map of Australia showing ${metric.label} by community`}>
+      <div className="mapwrap">
+        {/* Leaflet owns this node's children, so React must never render any. */}
+        <div className="maparea" ref={holder} role="img"
+             aria-label={`Map of Australia showing ${metric.label} by community`} />
         {!ready && (
           <div className="mapfallback">
-            Loading the map&hellip; if it stays blank, the numbers are all in
+            Loading the map&hellip; if it stays blank, every number is in
             &ldquo;Show the numbers&rdquo; above.
           </div>
         )}

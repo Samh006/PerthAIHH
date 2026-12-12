@@ -11,7 +11,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-AU">
-      <body>
+      {/* Grammarly and similar extensions add attributes to <body> before React
+          hydrates (data-gr-ext-installed, data-new-gr-c-s-check-loaded), which
+          reports as a hydration mismatch. This suppresses the attribute diff on
+          this element only - it does not apply to descendants, so a real
+          mismatch inside the page still surfaces. */}
+      <body suppressHydrationWarning>
         <Nav />
         <main className="shell">{children}</main>
         <footer className="shell small muted" style={{ paddingTop: 0 }}>

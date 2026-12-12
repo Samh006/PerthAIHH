@@ -242,8 +242,10 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .tableview[open] > summary { margin-bottom: 8px; }
 
 /* Shown until Leaflet has initialised, so the map area is never a blank box. */
+.mapwrap { position: relative; }
 .mapfallback {
   position: absolute; inset: 0; display: grid; place-items: center;
+  pointer-events: none; border-radius: var(--radius);
   padding: 24px; text-align: center; font-size: 13px; color: var(--text-2);
   background: var(--plane);
 }
