@@ -1,72 +1,103 @@
-# PerthAIHH
+# Strep A: see it, trust it, act on it
 
-Working repo for the Perth AI hackathon: the provided dataset plus whatever we build on top of it.
+**Hack for Hearts — the SToPPING ARF challenge.** Perth AI, Curtin University, Saturday 12 December 2026.
 
-> **All data in `data/` is synthetic.** No real patients, clinics, devices, staff or trial results.
-> Rates, regions and programs are invented and must not be read as real-world figures.
+> One line: **a clinic-facing read of Strep A testing that shows what the point-of-care rollout actually changed, and refuses the claims the data cannot support.**
 
-## Domain
+- **Who it is for:** a remote clinic manager or regional PHU analyst who wants to know whether point-of-care testing is reaching people and shortening time to treatment.
+- **What they would do with it:** open it on Monday, see which communities have gone quiet on testing, and see the size of the treatment-delay gain in their own region.
+- **Where a person says yes:** every flag is a prompt for a phone call, never an action. A named clinic nurse decides. See [Human sign-off](#human-sign-off).
 
-Acute rheumatic fever (ARF) and rheumatic heart disease (RHD) care, plus a Group A
-Streptococcus (GAS) point-of-care testing (PoCT) study: a patient register with ARF
-episodes, RHD diagnoses, echocardiograms, surgery and secondary-prophylaxis dosing,
-alongside a separate cohort of GAS testing visits with lab and PoCT results.
+All data in `data/` is synthetic. No real patients, clinics, devices or staff.
 
-## Layout
+---
+
+## The three numbers
+
+| | Finding | Evidence |
+|---|---|---|
+| **1** | Point-of-care results come back in **0.70 h**; lab culture takes **84.0 h** | n=11,509 tests, whole population |
+| **2** | Where PoCT arrived, same-day treatment went **47.1% → 76.2%**. Communities still waiting stayed flat at **47.9%** | staggered diff-in-diff, **−2.24 days** 95% CI [−2.60, −1.83] |
+| **3** | **533** people tested positive or unresolved and were never treated or retested | 503 positives (55 referred), 30 abandoned invalid runs (1 retested) |
+
+Finding 2 is the answer to the Silver ask, and it is the strongest effect in the dataset.
+
+## What we trust, what we threw out, what we would not claim
+
+The dataset rewards scepticism. Roughly ten effects are large and survive testing; a much wider surface of plausible detail is chance. We tested the tempting analyses and discarded most of them.
+
+**Discarded after testing** (permutation tests, 400 draws):
+
+| Tempting claim | Test | Result |
+|---|---|---|
+| "This device is faulty" | 38 devices | p=0.247 |
+| "This operator needs retraining" | 75 operators | p=0.490 |
+| A clinic quality league table | 38 clinics | p=0.247 |
+| "This tube lot is bad" | 10 lots | p=0.145 |
+| "Triage by Ct value" | Ct, confirmed vs discordant | 25.9 vs 25.8 |
+| "Low adherence predicts recurrence" | 44,461 patient-years, time-ordered | OR 1.021, wrong direction |
+| "Clinics had untrustworthy months" | 137 clinic-months | 0 survive correction |
+
+**The adherence one matters most.** Published NT register data give OR 0.83 per 10 percentage points of adherence and OR 4.00 below the 80% target. Modelled the same way here, this dataset returns **OR 1.021** and **OR 0.888** — both pointing the wrong way, both "significant" only because n is large. The best-established effect in the field is not encoded in this data, so we did not build a recurrence risk model on it.
+
+Full audit, with every test and sample size: **[docs/FINDINGS.md](docs/FINDINGS.md)**.
+
+## What we would not claim
+
+1. No PoCT **sensitivity or specificity** against culture. Culture is less sensitive than the molecular test it would be judging. We report **96.8% concordance** (1,746 of 1,803 paired samples) and the discordance breakdown instead.
+2. No **Ct as bacterial load**. The manufacturer's label states the test is qualitative.
+3. No **ranking of clinics, operators, devices or communities** — barred by the house rules, and unsupported by the data anyway.
+4. No **recurrence prediction** from adherence.
+5. No **imputing** the blank `given_date`. It is a deterministic encoding of a missed dose across all 568,433 rows.
+6. No calling register records **"patient adherence"** — register data are documented to underestimate it. We say *register-recorded delivery*.
+7. No **before-and-after claim spanning the notification-reporting change**. Those regions show +106% against +23% elsewhere for reasons of recording, not disease.
+8. No **wet-season correction**, because we checked and there is none: +0.5 pp, 95% CI [−1.3, +2.4].
+
+## Human sign-off
+
+| Output | Who says yes | When |
+|---|---|---|
+| A community flagged as quiet on testing | Regional coordinator | Before anyone is contacted. The flag means "worth a phone call", not "this community is failing" |
+| An untreated positive result | Named clinic nurse | Before any recall. The list reports results already in the record; it predicts nothing and scores nobody |
+| Any negative PoCT with persisting symptoms | Clinician | The device label requires follow-up culture here, and during an ARF outbreak |
+| Any community-level output leaving the team | Local ACCHO and data governance | Before publication, per Indigenous Data Sovereignty and the CARE principles |
+
+We treat the follow-up list as care coordination, not triage: it surfaces recorded results for a human to act on, and makes no prediction or judgement about any person. See [docs/FINDINGS.md](docs/FINDINGS.md#rules-we-designed-around).
+
+## Repo map
 
 ```
-data/   synthetic CSVs + raw HL7 message file
+data/                 the synthetic dataset, unchanged, plus its data dictionary
+analysis/             one script per question, stdlib Python only, no install
+docs/FINDINGS.md      signal vs noise audit: what holds, what is chance, the traps
+docs/METHODS.md       how every number was computed, and how to re-run it
+docs/DATA.md          tables, joins, and the three traps in the schema
+docs/PRESENTING.md    how the day runs, the rubric, and the two-minute demo plan
 ```
 
-### Register cohort (`patient_id`)
+## Reproduce it
 
-| File | Rows | What it is |
-|---|---:|---|
-| `patients.csv` | 10,394 | Patient register: demographics, region, community, priority |
-| `arf_episodes.csv` | 7,702 | ARF episodes: onset, certainty, carditis, recurrence |
-| `rhd_diagnoses.csv` | 7,441 | RHD diagnoses: date, severity, priority |
-| `echocardiograms.csv` | 58,148 | Echo results over time |
-| `surgery.csv` | 1,987 | Valve procedures |
-| `prophylaxis_doses.csv` | 568,433 | Scheduled vs given secondary-prophylaxis doses |
-| `adherence_summary.csv` | 52,461 | Per-patient, per-year adherence rollup |
-
-### GAS PoCT cohort (`participant_id` / `visit_id`)
-
-| File | Rows | What it is |
-|---|---:|---|
-| `gas_participants.csv` | 8,133 | Study participants |
-| `gas_visits.csv` | 12,567 | Visits: clinic, date, recruitment source |
-| `gas_tests.csv` | 11,509 | Tests per visit (lab culture or PoCT) |
-| `gas_poct_runs.csv` | 6,200 | One row per PoCT analyser run, parsed |
-| `gas_poct_hl7_messages.txt` | — | The same runs as raw HL7 v2.5 messages |
-| `gas_treatment.csv` | 11,509 | Treatment given per visit |
-| `gas_outcomes.csv` | 11,509 | Follow-up and adverse events |
-
-### Reference / aggregate
-
-| File | Rows | What it is |
-|---|---:|---|
-| `regions.csv` | 20 | Health regions, remoteness, population |
-| `communities.csv` | 59 | Communities and their clinics |
-| `population.csv` | 3,840 | Population by region, year, age band, Indigenous status |
-| `monthly_counts.csv` | 3,840 | Monthly ARF counts and rates by region |
-| `age_bands.csv` | 6 | Age band definitions |
-| `initiatives.csv` | 6 | Invented health initiatives and their date ranges |
-| `data_dictionary.csv` | 167 | Column-level descriptions, allowed values, blank rates |
-
-## Joining the data
-
-- The two cohorts are separate populations — there is no key linking `patient_id` to `participant_id`.
-- `region_id` → `regions.csv`; `community_id` → `communities.csv` (each community has one clinic).
-- `gas_poct_runs.sample_id` ↔ HL7 `PID-3`, `message_control_id` ↔ HL7 `MSH-10`.
-  `S003940` is visit `V003940`. Repeated tests share a `sample_id`, split by `run_sequence`.
-- See [`data/README_POCT_HL7.md`](data/README_POCT_HL7.md) for the HL7 message format,
-  and `data/data_dictionary.csv` for every column.
-
-## Getting started
+No dependencies. Python 3.9+, standard library only.
 
 ```bash
-git clone https://github.com/Samh006/PerthAIHH.git
-cd PerthAIHH
-python -c "import pandas as pd; print(pd.read_csv('data/patients.csv').head())"
+python3 -I analysis/01_poct_accuracy_turnaround.py data
+python3 -I analysis/08_rollout_did_quiet_sites.py data
 ```
+
+Every number in this README comes from those scripts. See [docs/METHODS.md](docs/METHODS.md) for which script produces which figure.
+
+## Honest limits
+
+- The adherence-to-recurrence effect is absent from this synthetic data, so nothing here speaks to secondary prophylaxis.
+- `carditis` does not predict later RHD here (47.4% vs 46.2%), which is clinically wrong and tells you the generator did not encode the mechanism.
+- Remoteness and adherence are strongly associated but run **opposite** to the real world. Real inside this dataset, not generalisable outside it, and not a deficit finding about remote communities.
+- One of five placebo regions in the diff-in-diff showed a significant effect. It sits inside the notification-change block, so its composition is contaminated. One in five is roughly the false-positive floor.
+- The cross-cohort link between the trial and the register is 49 ARF episodes. Narrative only, never a model.
+
+## Next step
+
+The rollout result is the part worth carrying forward: it is measurable from data a health service already holds, and it answers a question a service actually asks. What real data would need is a governance agreement first, a reliable denominator per community, and a recording system where a missed dose and an unrecorded dose are distinguishable — which in this dataset they are not.
+
+---
+
+Built with the Heart Foundation, The University of Queensland (Poche Centre for Indigenous Health, which hosts the SToPPING ARF trial) and CSIRO. The problem space belongs to researchers, clinicians and Aboriginal Community Controlled Health Organisations.

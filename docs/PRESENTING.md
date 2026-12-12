@@ -1,0 +1,127 @@
+# How they want it presented
+
+Taken from the event's own content bundle (`hackathon.perthai.org/content.js` and `brief.js`), which is the source the site's pages render from. The site pages themselves are JavaScript shells, so this detail is not visible in the page text.
+
+## The challenge, in their words
+
+> **The SToPPING ARF challenge** — "Make Strep A data easier to see, trust and act on."
+
+> "Your job today: take a synthetic dataset from a fictional Strep A trial (2023 to 2025: clinic visits, tests, treatment, and the point-of-care analyser's own result messages, rolled out community by community) linked to an ARF and RHD register (2010 to 2025), and make it easier for a health service to see, trust and act on."
+
+## The three levels
+
+Everyone starts at Bronze and moves up when the level works. **"A great Bronze beats a broken Gold."**
+
+| Level | What it asks for, verbatim |
+|---|---|
+| **Bronze** | "A clear chart or one-page dashboard of Strep A tests, positivity and time to treatment over time, by community or region, with a plain-English read-out a clinic manager could use." |
+| **Silver** | "Show whether point-of-care testing (or one of the modelled programs) made a difference, from time to treatment through to ARF, against communities that did not have it yet. Flag communities going quiet and data that cannot be trusted." |
+| **Gold** | "Open. Your own idea, built on what you made at Bronze and Silver. There is no set task." |
+
+Silver is worth reading twice. It asks for a comparison **against communities that did not have it yet** — a staggered rollout design, not a simple before-and-after — and it asks you to flag **data that cannot be trusted**. Both are done; see [FINDINGS.md](FINDINGS.md).
+
+## The rubric — this is the actual scoring
+
+Judges score each criterion 1 to 5 (3 = solid, 5 = outstanding). Weights add to 100.
+
+| Weight | Criterion | What a 5 looks like, verbatim |
+|---:|---|---|
+| **25** | Useful on Monday | "a named user could open it on Monday and act on it as it is" |
+| **20** | Honest with the data | "says what it cannot show, and claims no effect without a fair comparison" |
+| **20** | Safe and respectful by design | "framed by strengths, designed as if communities own their data, and shaped by Aboriginal health perspectives the team sought during the day" |
+| **15** | Built and grown together | "the whole team shaped and improved it through the day, with help from mentors or specialists" |
+| **10** | Clear to a non-technical reader | "a clinic manager gets the point in under a minute" |
+| **10** | Ready to carry forward | "a user to partner with, and a sense of what real data would need" |
+
+Three things fall out of this:
+
+1. **Useful on Monday is the single biggest item at 25.** A rigorous audit with no usable output scores badly. Something a clinic manager can open has to exist.
+2. **Honest with the data (20) is won by the refusal list.** "Claims no effect without a fair comparison" is exactly the staggered control group, and "says what it cannot show" is exactly the discarded-claims table.
+3. **Safe and respectful (20) cannot be earned by code.** It requires that the team "asked a mentor or the Heart Foundation crew about the communities it serves" and that the work was "shaped by Aboriginal health perspectives the team sought during the day". **Book a domain specialist and talk to a mentor — specialists finish at 14:30.** No amount of analysis substitutes for this.
+
+## The house rules
+
+| Rule | What it means for us |
+|---|---|
+| **Synthetic data only** | Nothing real goes into any tool today. |
+| **Tools for health services, not decisions about people** | "No diagnosing or triaging patients, and no scoring or ranking of communities." This bars a clinic league table outright — which is just as well, since it tests as noise. A follow-up list of recorded positive results is care coordination with a nurse deciding, not triage, and should be framed that way. |
+| **Data belongs to communities** | Indigenous Data Sovereignty and the CARE principles. "Design as if that is true, because it is." |
+| **Be kind, be inclusive** | Perth AI code of conduct. Mixed teams of all skill levels are the point. |
+
+## What to hand in
+
+Submit from the **Team tab** on the hub. Resubmit as often as you like until it closes.
+
+- Project name, and one line on what it does
+- Who it is for, and what they would do with it
+- Where a person says yes: who checks or approves the output, and when
+- How you used the data: what you trusted, what you threw out, what you would not claim
+- **Public GitHub repo — required.** "Judges look at what you built and how it grew through the day, so push little and often."
+- Demo link — optional
+
+The projector shows each team's commit count through the day (never the address). Commit cadence is visible, and "built and grown together" is 15 points.
+
+## The demo
+
+- **Two minutes** on your own laptop, then **one minute of questions**. About five minutes a slot including setup.
+- **No slides needed — show the thing.**
+- Goes through an **HDMI switch**. If a laptop will not connect within 15 seconds, the hosts **open your repo instead** — which is another reason the README has to stand on its own.
+- Judges' booth scores decide who presents. About **eight teams** present; if there are eight or fewer, everyone presents.
+- Running order goes up on the screen and your phone before 15:15.
+
+### A two-minute script that fits
+
+| Time | Say |
+|---|---|
+| 0:00–0:20 | The problem, with one number: a lab result takes 84 hours, a point-of-care result takes 0.7. |
+| 0:20–1:00 | Open the dashboard. Show a community's tests, positivity and same-day treatment. This is the Monday-morning use. |
+| 1:00–1:35 | The rollout comparison: 47% to 76% same-day treatment where PoCT arrived, flat where it had not. Name the control group out loud. |
+| 1:35–2:00 | The refusal list. "We also built the clinic league table and the recurrence model. Both are noise — here are the p-values. We threw them away." |
+
+That last 25 seconds is the differentiator. Most teams will present the league table or the risk model. Being the team that tested and discarded them, with numbers on screen, is the strongest available use of the slot and directly answers the 20-point honesty criterion.
+
+## The day
+
+| Time | What |
+|---|---|
+| 10:00 | Register — scan the QR, say hello on the hub |
+| 10:20 | Welcome and how the day works |
+| 10:30 | The back story: Strep A, RHD and the SToPPING ARF Skin Trial |
+| 11:00 | Team formation — three to six people, mixed skills; join with a four-letter code |
+| 11:20 | Teams placed, booths given |
+| 11:30 | **Data out, build.** Mentors roam the booths; book specialists on the Help tab |
+| 12:00 | Lunch in room 417 — keep building, break when it suits |
+| 14:30 | **Domain specialists finish.** Technical mentors stay on |
+| 15:00 | **Submissions close.** Hosts pick who presents |
+| 15:15 | **Presentations** — two minutes each, vote for People's Choice on your phone |
+| 16:00 | Presentations end; expo and networking |
+| 16:45 | Winners announced, after the closing keynote |
+
+Venue: Curtin University, Library (105), Level 4, rooms 434A and 434B. Booths are six-seat study rooms; judges walk them through the afternoon in two groups.
+
+## The awards
+
+- **Judges' Choice — $500**, plus "an opportunity to explore taking the project further, with support." Half booth scores, half presentation ratings.
+- **People's Choice — $500.** The room votes during presentations: a favourite and a runner-up, not your own team.
+
+Scores stay private; only winners are announced.
+
+## Their own starter prompts
+
+The prompt pack (`prompts.html`) ships six prompts. Two are worth lifting directly:
+
+- **Silver, "Did the intervention work?"** — "Communities got point-of-care testing at different times (`communities.poct_start_date`; blank = never). Compare time to treatment, and ARF that follows a positive test (`arf_episodes.preceding_gas_visit_id`), before and after for those communities against communities without it yet, over the same months. **Account for the wet season.** Tell me how confident we can be, what else could explain the change, and what you would need to be more sure."
+  - Done. The wet-season answer is that there is no seasonality in this data: +0.5 pp, 95% CI [−1.3, +2.4]. The `preceding_gas_visit_id` path rests on 49 episodes and will not carry a model.
+- **Silver, "Sites going quiet"** — flag communities where testing drops against their own history, and weeks where the data looks unreliable, as a table of "community, week, rule, value, expected".
+  - Done, 123 flags. The volume rule works. The unreliability rule does not: of 137 clinic-months with above-baseline analyser failures, **none** survives multiple-comparison correction.
+
+## Recommended reading they point to
+
+- [ARF and RHD in Australia (AIHW)](https://www.aihw.gov.au/reports/indigenous-australians/arf-rhd) — national figures and data tables
+- [Australian ARF and RHD guideline (Menzies)](https://www.menzies.edu.au/page/Resources/The_Australian_guideline_for_prevention_diagnosis_and_management_of_acute_rheumatic_fever_and_rheumatic_heart_disease) — "Read the opening, not all of it"
+- [Maiam nayri Wingara principles](https://www.maiamnayriwingara.org/mnw-principles) — Indigenous Data Sovereignty in Australia
+- [Indigenous data and the CARE principles (Monash)](https://www.monash.edu/research/infrastructure/research-data/planning-your-research/indigenous-data-and-care-principles)
+- [Preventing rheumatic heart disease (CSIRO)](https://research.csiro.au/ihp/home-2/projects/preventing-rheumatic-heart-disease)
+- [WA rheumatic heart disease register](https://www.health.wa.gov.au/Articles/U_Z/WA-rheumatic-heart-disease-register)
+
+Cite the last two governance links directly if you make a data-sovereignty claim. Do not attribute that requirement to the implementation literature — we tried, and it did not verify.
