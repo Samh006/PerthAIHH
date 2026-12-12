@@ -66,6 +66,7 @@
   --serious: #f18a59;
   --critical: #dc3c3d;
   --neutral: #efefef;
+  --mark-muted: #8e8e8e;   /* a data mark that is not a series: visible on --plane */
 
   --radius: 8px;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -85,6 +86,7 @@
     --series-2: #e76624;
     --series-3: #00a888;
     --neutral: #383838;
+    --mark-muted: #727272;
   }
 }
 
@@ -101,6 +103,7 @@
   --series-2: #e76624;
   --series-3: #00a888;
   --neutral: #383838;
+  --mark-muted: #727272;
 }
 
 * { box-sizing: border-box; }
@@ -406,4 +409,87 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 @media (max-width: 640px) {
   .forestrow { grid-template-columns: 1fr; min-height: auto; padding: 8px 2px; gap: 4px; }
   .forestval { text-align: left; }
+}
+
+/* ===================================================================
+   Polish pass. Depth, rhythm and focus - no change to any data mark,
+   and no change to the validated palette; these are surfaces and type.
+   =================================================================== */
+
+:root {
+  --radius: 10px;
+  --shadow-1: 0 1px 2px rgba(16, 16, 16, 0.05), 0 1px 3px rgba(16, 16, 16, 0.04);
+  --shadow-2: 0 2px 6px rgba(16, 16, 16, 0.07), 0 8px 24px rgba(16, 16, 16, 0.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    /* shadows read as nothing on a dark plane, so depth comes from the edge */
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-2: 0 4px 18px rgba(0, 0, 0, 0.6);
+  }
+}
+:root[data-theme="dark"] {
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 4px 18px rgba(0, 0, 0, 0.6);
+}
+
+.card {
+  box-shadow: var(--shadow-1);
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+
+/* The sticky bar sits over content as you scroll, so it needs to be opaque
+   enough to read against a chart passing underneath. */
+.topbar {
+  background: color-mix(in srgb, var(--surface-1) 88%, transparent);
+  backdrop-filter: saturate(1.8) blur(10px);
+  -webkit-backdrop-filter: saturate(1.8) blur(10px);
+}
+.navlinks a {
+  position: relative;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+.navlinks a[aria-current="page"] { background: transparent; color: var(--text-1); }
+.navlinks a[aria-current="page"]::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px;
+  height: 2px; border-radius: 2px; background: var(--series-1);
+}
+
+.tile {
+  box-shadow: var(--shadow-1);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.tile:hover { border-color: color-mix(in srgb, var(--series-1) 40%, var(--ring)); }
+.tile .v { font-size: 29px; letter-spacing: -0.025em; }
+.tile .k { font-size: 12.5px; line-height: 1.4; }
+
+/* A callout is an aside, so give it a tinted plane instead of a bare rule. */
+.callout {
+  background: var(--plane);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 12px 14px 12px 15px;
+  border-left-width: 3px;
+}
+
+.tablewrap { box-shadow: var(--shadow-1); }
+thead th { letter-spacing: 0.06em; }
+tbody tr { transition: background-color 120ms ease; }
+
+.scattertip { box-shadow: var(--shadow-2); }
+
+/* One visible focus treatment for everything that takes focus, in the series
+   hue rather than the browser default. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible,
+[data-slot="select-trigger"]:focus-visible,
+[data-slot="accordion-trigger"]:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

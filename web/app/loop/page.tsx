@@ -5,6 +5,7 @@ import { BarList, Forest, Scatter } from "@/components/Charts";
 import { Tile } from "@/components/Kpi";
 import OpenLoops from "@/components/OpenLoops";
 import Forecast from "@/components/Forecast";
+import Projection from "@/components/Projection";
 import { Verdict } from "@/components/Verdict";
 import { cascade, communities } from "@/lib/data";
 import { n } from "@/lib/format";
@@ -65,7 +66,7 @@ export default function LoopPage() {
             <div key={s.path} className="stack" style={{ gap: 10 }}>
               <h3>{s.path}</h3>
               <BarList fmt={{ thousands: true }} max={s.positive} data={[
-                { label: "Positive results", value: s.positive, color: "var(--neutral)" },
+                { label: "Positive results", value: s.positive, color: "var(--mark-muted)" },
                 { label: "Treated", value: s.treated,
                   sub: `${(100 - s.untreatedPct).toFixed(1)}%`, color: "var(--series-1)" },
                 { label: "Never treated", value: s.positive - s.treated,
@@ -81,11 +82,11 @@ export default function LoopPage() {
           </div>
           <BarList fmt={{ decimals: 1, suffix: "%" }} max={16} data={[
             { label: g.before.label, value: g.before.pct, sub: `${n(g.before.untreated)} of ${n(g.before.n)}`,
-              color: "var(--neutral)" },
+              color: "var(--mark-muted)" },
             { label: g.after.label, value: g.after.pct, sub: `${n(g.after.untreated)} of ${n(g.after.n)}`,
               color: "var(--series-1)" },
             { label: g.never.label, value: g.never.pct, sub: `${n(g.never.untreated)} of ${n(g.never.n)}`,
-              color: "var(--neutral)" },
+              color: "var(--mark-muted)" },
           ]} />
           <p className="small muted">
             Positives never treated. Communities drop when their analyser arrives; the
@@ -119,7 +120,7 @@ export default function LoopPage() {
               { label: c.a.label, value: c.a.pct, sub: `${c.a.k} of ${c.a.n}`,
                 color: c.verdict === "signal" ? "var(--critical)" : "var(--neutral)" },
               { label: c.b.label, value: c.b.pct, sub: `${c.b.k} of ${c.b.n}`,
-                color: "var(--neutral)" },
+                color: "var(--mark-muted)" },
             ]} />
           </div>
         ))}
@@ -229,6 +230,22 @@ export default function LoopPage() {
         </section>
 
         <Forecast f={cascade.forecast} />
+
+        <div className="stack" style={{ gap: 8 }}>
+          <h3>The next six months of workload</h3>
+          <p className="small muted">
+            Because the season explains most of the movement, the months after the
+            record ends can be projected. This is tests to run and cartridges to
+            stock &mdash; not cases to expect.
+          </p>
+        </div>
+        <Projection
+          history={cascade.projection.history}
+          months={cascade.projection.months}
+          band={cascade.projection.band}
+          backtestMeanErr={cascade.projection.backtestMeanErr}
+          backtestN={cascade.projection.backtestN}
+        />
         <div className="grid2">
           <Alert className="callout good">
             <div className="row" style={{ gap: 10 }}><strong>Workload: yes</strong><Verdict v="signal" /></div>

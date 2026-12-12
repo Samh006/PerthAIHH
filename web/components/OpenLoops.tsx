@@ -8,7 +8,8 @@ import type { OpenLoop } from "@/lib/data";
 /** The clinic nurse's list: positive results with no treatment recorded, for
  *  one community at a time, oldest first. Communities are offered A to Z and
  *  never in order of how many open loops they have -- that would rank them. */
-type Expected = Record<string, { tests: number | null; cartridges: number | null }>;
+type Expected = Record<string, { tests: number | null; cartridges: number | null;
+                                 lo: number; hi: number }>;
 
 export default function OpenLoops({ loops, expected }: { loops: OpenLoop[]; expected?: Expected }) {
   const names = useMemo(
@@ -39,13 +40,16 @@ export default function OpenLoops({ loops, expected }: { loops: OpenLoop[]; expe
       {expected?.[community]?.tests != null && (
         <p className="small" style={{ margin: 0 }}>
           <strong>Planning for next month (a wet-season month):</strong> expect about{" "}
-          {expected[community].tests} tests
+          {expected[community].tests} tests, and in 8 months out of 10 between{" "}
+          {expected[community].lo} and {expected[community].hi}
           {expected[community].cartridges != null
-            ? `, so about ${expected[community].cartridges} analyser cartridges`
+            ? `. Order about ${expected[community].cartridges} analyser cartridges — the top of that range`
             : " (lab pathway: no analyser here)"}
-          . Based on this clinic&rsquo;s own wet-season months. Forecasts like this were off by
-          about 30% either way when we tested them on 2025, which is close to the limit chance
-          sets for counts this size, so order with a margin.
+          . Based on this clinic&rsquo;s own wet-season months, with the range measured by
+          backtesting the same method on 2025. One clinic averages around seven tests a
+          month, and counts that small cannot be pinned down more tightly than this &mdash;
+          which is the argument for ordering high. A clinic that runs out is back on the
+          lab pathway, where nearly twice as many positives go untreated.
         </p>
       )}
       <div className="tablewrap" style={{ maxHeight: 300, overflowY: "auto" }}>

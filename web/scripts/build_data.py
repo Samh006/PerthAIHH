@@ -677,7 +677,7 @@ def mentor_questions(ds: Dataset, full: pd.DataFrame) -> dict:
     cm = full.groupby(["community_id", "ym"]).size().unstack(fill_value=0)
     cp = full.groupby(["community_id", "ym"])["positive"].sum().unstack(fill_value=0)
     cols = list(cm.columns)
-    e = {"flat": [], "season": [], "lastyr": [], "pflat": [], "pseason": []}
+    e = {"flat": [], "season": [], "lastyr": [], "pflat": [], "pseason": [], "srel": []}
     expected = {}
     names = full.drop_duplicates("community_id").set_index("community_id")["community_name"]
     runs_per_test = len(ds.runs) / int((full["test_type"] == "PoCT").sum() or 1)
@@ -696,12 +696,74 @@ def mentor_questions(ds: Dataset, full: pd.DataFrame) -> dict:
             e["lastyr"].append(abs(row[ly] - row[m]) if ly in prior else np.nan)
             e["pflat"].append(abs(cp.loc[cid, prior].mean() - cp.loc[cid, m]))
             e["pseason"].append(abs(cp.loc[cid, ss].median() - cp.loc[cid, m]))
+            # the same error as a share of that clinic's own month, so a single
+            # clinic's range is set by a single clinic's accuracy
+            if row[m] > 0:
+                e["srel"].append(abs(row[ss].median() - row[m]) / row[m])
         wet_hist = [x for x in span if wet_m(x)]
         if len(span) >= 6 and len(wet_hist) >= 3:
             exp_tests = float(row[wet_hist].median())
             has_poct = bool((full.loc[full["community_id"] == cid, "test_type"] == "PoCT").any())
-            expected[names[cid]] = {"tests": r(exp_tests, 0),
+            expected[names[cid]] = {"tests": r(exp_tests, 0), "_raw": exp_tests,
                                     "cartridges": int(np.ceil(exp_tests * runs_per_test)) if has_poct else None}
+
+
+    # ---- season-ahead projection -------------------------------------------
+    # What IS forecastable is workload, so project it and say how wide the
+    # uncertainty is. `full` already stops before 2025-12, which is only
+    # part-recorded, so every month here is a complete one and none is dropped.
+    tot = full.groupby("ym").size().sort_index()
+    complete = list(tot.index)
+    years = sorted({k[:4] for k in complete})
+
+    def seasonal_index(hist):
+        """Each calendar month against its own year's mean, median across years."""
+        by = {}
+        for y in years:
+            ym = [k for k in hist if k.startswith(y)]
+            if len(ym) < 6:
+                continue
+            mean = float(np.mean([tot[k] for k in ym]))
+            for k in ym:
+                by.setdefault(k[5:7], []).append(tot[k] / mean)
+        return {mo: float(np.median(v)) for mo, v in by.items() if v}
+
+    # backtest the projection itself, so the band is measured and not assumed
+    perr = []
+    for k in [k for k in complete if k.startswith("2025")]:
+        hist = [h for h in complete if h < k]
+        if len(hist) < 24:
+            continue
+        pred = float(np.mean([tot[h] for h in hist[-12:]])) * seasonal_index(hist).get(k[5:7], 1.0)
+        perr.append(abs(pred - tot[k]) / tot[k])
+    band = float(np.percentile(perr, 80)) if perr else 0.2
+
+    ix = seasonal_index(complete)
+    level = float(np.mean([tot[k] for k in complete[-12:]]))
+    ly, lm = int(complete[-1][:4]), int(complete[-1][5:7])
+    proj = []
+    for i in range(1, 7):
+        mm = lm + i
+        yy, mm = ly + (mm - 1) // 12, (mm - 1) % 12 + 1
+        key = f"{yy}-{mm:02d}"
+        pt = level * ix[f"{mm:02d}"]
+        proj.append({"ym": key, "tests": r(pt, 0), "lo": r(pt * (1 - band), 0),
+                     "hi": r(pt * (1 + band), 0), "wet": wet_m(key)})
+
+    history = [{"ym": k, "tests": int(tot[k])} for k in complete]
+
+    # One clinic is not the programme: the programme-wide band (about a tenth)
+    # would be far too tight for a single clinic averaging 7.5 tests a month.
+    # This band comes from the clinic-level backtest instead.
+    cband = float(np.percentile(e["srel"], 80)) if e["srel"] else 0.4
+    for v in expected.values():
+        raw = v.pop("_raw")
+        v["lo"] = r(raw * (1 - cband), 0)
+        v["hi"] = r(raw * (1 + cband), 0)
+        # order to the top of the range: running out puts a clinic back on the
+        # lab pathway, where nearly twice as many positives go untreated
+        if v["cartridges"] is not None:
+            v["cartridges"] = int(np.ceil(raw * (1 + cband) * runs_per_test))
 
     # conditions at home: the modelled programmes, against comparable regions
     mc = ds["monthly_counts"].assign(yr=lambda d: d["year_month"].str[:4].astype(int))
@@ -748,11 +810,15 @@ def mentor_questions(ds: Dataset, full: pd.DataFrame) -> dict:
         "hotspots": {"dispersion": r(hdisp, 2), "min": r(cg["sum"].div(cg["size"]).min() * 100),
                      "max": r(cg["sum"].div(cg["size"]).max() * 100), "communities": int(len(cg)),
                      "remote": r(rem.get("Remote")), "veryRemote": r(rem.get("Very Remote"))},
+        "projection": {"history": history, "months": proj, "band": r(band * 100, 0),
+                       "backtestMeanErr": r(float(np.mean(perr)) * 100, 1), "backtestN": len(perr),
+                       "level": r(level, 0)},
         "forecast": {"testsFlat": r(np.mean(e["flat"]), 2), "testsSeason": r(np.mean(e["season"]), 2),
                      "testsLastYear": r(np.nanmean(e["lastyr"]), 2),
                      "posFlat": r(np.mean(e["pflat"]), 2), "posSeason": r(np.mean(e["pseason"]), 2),
                      "n": int(len(e["flat"])),
                      "meanPositives": r(cp[[m for m in cols if m.startswith("2025")]].values.mean(), 1),
+                     "band": r(band * 100, 0), "clinicBand": r(cband * 100, 0),
                      "meanTests": r(cm[[m for m in cols if m.startswith("2025")]].values.mean(), 1),
                      "expected": expected},
         "programmes": programmes,

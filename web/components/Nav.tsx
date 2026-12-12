@@ -12,8 +12,11 @@ const PAGES = [
   { href: "/audit", label: "Signal & noise" },
 ];
 
+/** `/loop/` and `/loop` are the same page: the export sets trailingSlash. */
+const norm = (p: string) => (p !== "/" && p.endsWith("/") ? p.slice(0, -1) : p);
+
 export default function Nav() {
-  const path = usePathname();
+  const path = norm(usePathname());
   return (
     <header className="topbar">
       <div className="inner">
@@ -21,7 +24,7 @@ export default function Nav() {
         <nav className="navlinks" aria-label="Sections">
           {PAGES.map((p) => (
             <Link key={p.href} href={p.href}
-                  aria-current={path === p.href ? "page" : undefined}>
+                  aria-current={path === norm(p.href) ? "page" : undefined}>
               {p.label}
             </Link>
           ))}

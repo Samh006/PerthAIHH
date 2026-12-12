@@ -32,12 +32,12 @@ export default function Forecast({ f }: { f: F }) {
   const rows = tests
     ? [
         { label: "Same season, median of earlier months", value: f.testsSeason, color: "var(--series-1)", sub: "best" },
-        { label: "Flat average of all earlier months", value: f.testsFlat, color: "var(--neutral-ink, var(--text-2))" },
+        { label: "Flat average of all earlier months", value: f.testsFlat, color: "var(--mark-muted)" },
         { label: "Same month last year", value: f.testsLastYear, color: "var(--series-2)", sub: "worse than a flat average" },
       ]
     : [
         { label: "Same season, median of earlier months", value: f.posSeason, color: "var(--series-1)", sub: "best" },
-        { label: "Flat average of all earlier months", value: f.posFlat, color: "var(--neutral-ink, var(--text-2))" },
+        { label: "Flat average of all earlier months", value: f.posFlat, color: "var(--mark-muted)" },
       ];
 
   return (

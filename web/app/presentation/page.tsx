@@ -147,7 +147,7 @@ export default function PresentationPage() {
             data={symptoms.lesions.map((l) => ({
               label: `${l.band} ${l.band === "1" ? "sore" : "sores"}`,
               value: l.positivity ?? 0, sub: `${n(l.n)} visits`,
-              color: "var(--neutral)",
+              color: "var(--mark-muted)",
             }))}
             fmt={{ decimals: 1, suffix: "%" }}
             max={60}
