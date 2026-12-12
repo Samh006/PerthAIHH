@@ -16,7 +16,7 @@
 - **The analyser closes that gap.** Positives left untreated fall from **13.4% on the lab pathway to 7.4% with an analyser on site**, and stay at 13.2% in communities that never got one.
 - **The people lost are people the service lost touch with.** Follow-up was completed for 7% of them, against 42% of treated positives.
 
-So the tool we built closes the loop. **[`/loop`](web/app/loop/page.tsx)** on the site shows the cascade, the evidence and the nurse's list; **[`/forecast`](web/app/forecast/page.tsx)** carries what can and cannot be predicted, including the two tempting claims that fail. The live version would run on the analyser's own HL7 feed; see [Where we'd take it](#where-wed-take-it). Reproduce it with `python3 -I analysis/10_care_cascade.py data`. Checks C1–C5 in `scripts/verify_findings.py` re-derive every number.
+So the tool we built closes the loop. **[`/loop`](web/app/loop/page.tsx)** on the site shows the cascade, the evidence and the nurse's list; **[`/forecast`](web/app/forecast/page.tsx)** carries what can and cannot be predicted, including the two tempting claims that fail. The live version would run on the analyser's own HL7 feed; see [Where we'd take it](#where-wed-take-it). Reproduce it with `python3 -I analysis/10_care_cascade.py data`. Checks C1–C5 in `scripts/verify_findings.py` re-derive every number. Nothing leaves that list unsigned: there is no copy or export until a named person checks it, the copy carries their name and the time, and changing the clinic or the rows voids the check.
 
 All data in `data/` is synthetic. No real patients, clinics, devices or staff.
 
@@ -115,7 +115,7 @@ A map-first read of the data lives in [`web/`](web/README.md) — Next.js, stati
 cd web && npm install && npm run dev
 ```
 
-Six pages: the **map** (eight service measures, graduated circles or a density heatmap), **what it looks like** (presenting features, raw against adjusted), **did testing help** (the rollout against 5 never-PoCT communities, with placebo checks), **close the loop** (the care cascade, what goes with rheumatic fever afterwards, two tempting claims that fail, and the nurse's list), **every field** (all 167 columns themed, each with its verdict), and **signal & noise** (every claim tested, including the failures).
+Eight pages: the **map** (eight service measures, graduated circles or a density heatmap), **what it looks like** (presenting features, raw against adjusted), **did testing help** (the rollout against 5 never-PoCT communities, with placebo checks), **close the loop** (the care cascade, what goes with rheumatic fever afterwards, and the nurse's list, behind a sign-off), **forecasting** (what can and cannot be predicted: the backtest, the next six months of workload, and two tempting claims that fail), **every field** (all 167 columns themed, each with its verdict), and **signal & noise** (every claim tested, including the failures).
 
 No figure appears without its verdict attached. The site does not diagnose, triage, or rank communities.
 
