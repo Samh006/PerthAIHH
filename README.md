@@ -2,6 +2,8 @@
 
 **Hack for Hearts — the SToPPING ARF challenge.** Perth AI, Curtin University, Saturday 12 December 2026.
 
+**Live demo: https://samh006.github.io/PerthAIHH/** (start at [Close the loop](https://samh006.github.io/PerthAIHH/loop/)). It's a static export of `web/`, built with `PAGES_BASE_PATH=/PerthAIHH` and served from the `gh-pages` branch.
+
 > One line: **close the loop on every positive Strep A result. In this data, what goes with rheumatic fever isn't how fast people are treated; it's whether they're treated at all. The on-site analyser halves the number we lose.**
 
 - **Who it is for:** a remote clinic nurse and clinic manager. Also a regional health service analyst, who wants to know whether point-of-care testing is reaching people and getting them treated.
