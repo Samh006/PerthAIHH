@@ -26,6 +26,9 @@ from signalscan.stats import (benjamini_hochberg, grouped_rate_test,  # noqa: E4
 
 OUT = ROOT / "web" / "public" / "data"
 SYMPTOMS = ["Sore throat", "Fever", "Swelling", "Lethargy"]
+# Northern Australian wet season. Testing volume is seasonal even though
+# positivity is not, so any volume comparison has to be season-matched.
+WET = {"11", "12", "01", "02", "03", "04"}
 
 
 def j(obj, name: str) -> None:
@@ -105,6 +108,7 @@ def main() -> int:
         "register_patients": int(ds["patients"].shape[0]),
         "arf_episodes": int(ds["arf_episodes"].shape[0]),
         "doses": int(ds["prophylaxis_doses"].shape[0]),
+        "partial_month": str(vt["visit_date"].dt.to_period("M").max()),
     }
     j(summary, "summary")
 
@@ -124,15 +128,31 @@ def main() -> int:
             lambda d: float(d.poct_available.eq("Yes").mean() * 100), include_groups=False),
     })
 
-    # testing activity against each community's own history -> "gone quiet"
+    # Testing activity against each community's own history -> "gone quiet".
+    # Volume is seasonal (wet months average about 1.4x dry), so a single
+    # all-year median flags dry months for being dry. Each month is compared
+    # against that community's own months IN THE SAME SEASON. The final
+    # partial month is excluded because it is half a month of data.
     vt2 = vt.copy()
     vt2["ym"] = vt2["visit_date"].dt.to_period("M").astype(str)
-    cm = vt2.groupby(["community_id", "ym"], observed=True).size().rename("n").reset_index()
-    quiet = {}
+    partial = vt2["ym"].max()
+    cm = (vt2[vt2["ym"] != partial]
+          .groupby(["community_id", "ym"], observed=True)
+          .size().rename("n").reset_index())
+    cm["season"] = np.where(cm["ym"].str[5:7].isin(WET), "wet", "dry")
+    quiet: dict[str, int] = {}
     for cid, chunk in cm.groupby("community_id", observed=True):
-        med = chunk["n"].median()
-        if med >= 3:
-            quiet[cid] = int((chunk["n"] <= med * 0.4).sum())
+        if chunk["ym"].nunique() < 6:
+            continue
+        hits = 0
+        for _, sc in chunk.groupby("season", observed=True):
+            if len(sc) < 3:
+                continue
+            med = sc["n"].median()
+            if med < 3:
+                continue
+            hits += int((sc["n"] <= med * 0.4).sum())
+        quiet[cid] = hits
     per["quiet_months"] = pd.Series(quiet)
     per["quiet_months"] = per["quiet_months"].fillna(0).astype(int)
 

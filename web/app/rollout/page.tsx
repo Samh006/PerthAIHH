@@ -38,8 +38,13 @@ export default function RolloutPage() {
           {String(rollout[rollout.length - 1]?.poctStart).slice(0, 7)}, and{" "}
           {summary.communities - summary.communities_with_poct} never received one.
           That makes a fair comparison possible: each community against its own
-          past, <em>and</em> against the communities still waiting over the same
-          months.
+          past, <em>and</em> against the communities that never got one, over the
+          same calendar months.
+        </p>
+        <p className="small muted">
+          The comparison group is the never-adopters only. Communities that were
+          still waiting are not used as controls, because they adopt later and
+          would carry the effect into the control arm.
         </p>
       </section>
 
@@ -49,7 +54,7 @@ export default function RolloutPage() {
               accent="var(--series-1)" />
         <Tile value={"47 \u2192 76%"} label="Treated the same day, before and after an analyser arrived"
               accent="var(--series-1)" />
-        <Tile value="48 → 47%" label="Treated the same day in communities still waiting" />
+        <Tile value={"47 \u2192 47%"} label="Treated the same day in the communities that never got one" />
         <Tile value={`${fpr?.effect?.split(" ")[0] ?? "0/3"}`}
               label="Placebo communities that showed a false effect" />
       </section>
@@ -71,9 +76,18 @@ export default function RolloutPage() {
           </div>
         ))}
         <p className="small">
-          The square brackets are a 95% confidence interval from bootstrapping. Both
-          exclude zero, and — the part that matters — the comparison communities
-          barely move. If the change were a general trend, they would move too.
+          The square brackets are a 95% confidence interval from bootstrapping{" "}
+          <strong>whole communities</strong>, not individual visits. The analyser
+          was given to a community, so visits within one are not independent;
+          resampling visits makes the interval look far tighter than the evidence
+          supports. On simulated data with no real effect, resampling visits calls
+          a significant result about 65% of the time and resampling communities
+          about 15%.
+        </p>
+        <p className="small">
+          Both intervals still exclude zero — and the part that matters is that the
+          comparison communities barely move. If this were a general trend, they
+          would move too.
         </p>
       </section>
 

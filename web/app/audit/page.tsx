@@ -143,7 +143,8 @@ export default function AuditPage() {
         <p className="small">
           Every verdict comes from <code>signalscan</code>, a small audit framework
           in this repository. Grouped rates are tested by permutation against a
-          constant-rate null; differences of differences get a bootstrap interval;
+          constant-rate null; differences of differences get a bootstrap interval
+          that resamples whole units where the intervention was assigned to units;
           multiple comparisons are corrected. The framework is itself tested against
           planted signal and planted noise, because a scanner that cannot tell them
           apart would launder guesswork as statistics.

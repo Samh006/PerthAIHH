@@ -74,9 +74,13 @@ The projector shows each team's commit count through the day (never the address)
 | Time | Say |
 |---|---|
 | 0:00–0:20 | The problem, with one number: a lab result takes 84 hours, a point-of-care result takes 0.7. |
-| 0:20–1:00 | Open the dashboard. Show a community's tests, positivity and same-day treatment. This is the Monday-morning use. |
-| 1:00–1:35 | The rollout comparison: same-day treatment went from 47% to 76% of treated visits where PoCT arrived, and stayed flat at 48% in the 5 communities that never got it. Name the control group out loud: "five communities that never had an analyser, over the same months". Don't say 21: 16 of those have no data. |
-| 1:35–2:00 | The refusal list. "We also built the clinic league table and the recurrence model. Both are noise — here are the p-values. We threw them away." |
+| 0:20–1:00 | **Map page.** Pick a community; switch the metric to *time to result*. Show tests, positivity and same-day treatment. This is the Monday-morning use. |
+| 1:00–1:35 | **Did testing help.** Same-day treatment went from 47% to 76% of treated visits where PoCT arrived, and stayed flat at 47% in the 5 communities that never got it. Name the control group out loud: "five communities that never had an analyser, over the same months". Don't say 21 — 16 of those have no data. If asked about the interval: we resample whole communities, not visits, because the analyser was given to a community. |
+| 1:35–2:00 | **Signal & noise.** "We also built the clinic league table and the recurrence model. Both are noise — here are the p-values. We threw them away." |
+
+Have the site already open on `localhost` with the four tabs loaded, because of the 15-second HDMI rule. It is a static export, so `cd web && npx serve out` works with no build step and no network.
+
+If there is a spare 10 seconds, the **What it looks like** page is the best single thing to show: sore throat looks protective in the raw data (−12.6pp) and is null once you compare like with like (+1.0pp). It is a one-screen demonstration of the honesty criterion.
 
 That last 25 seconds is the differentiator. Most teams will present the league table or the risk model. Being the team that tested and discarded them, with numbers on screen, is the strongest available use of the slot and directly answers the 20-point honesty criterion.
 

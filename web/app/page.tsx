@@ -103,11 +103,15 @@ export default function MapPage() {
           <div className="callout warn">
             <h3>{quiet} communities have quiet months in their testing</h3>
             <p className="small">
-              Months where a community recorded 40% or less of its own usual
-              testing volume. Each community is compared only against itself, never
-              against other communities. A quiet month means worth asking why —
-              staff leave, a broken analyser, a wet-season road — not that anything
-              is wrong.
+              Months where a community recorded 40% or less of its usual volume{" "}
+              <strong>for that season</strong>. Testing is seasonal — wet months
+              average about 1.4&times; dry ones — so an all-year average flags dry
+              months simply for being dry. Each community is compared only against
+              its own same-season months, never against other communities.
+            </p>
+            <p className="small muted">
+              A quiet month means worth asking why: staff leave, a broken analyser,
+              a wet-season road. It does not mean anything is wrong.
             </p>
           </div>
         </div>
