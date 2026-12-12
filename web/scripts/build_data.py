@@ -119,7 +119,10 @@ def main() -> int:
         "positives": g["positive"].sum(),
         "poct_tests": g.apply(lambda d: int((d.test_type == "PoCT").sum()), include_groups=False),
         "median_turnaround": g["result_turnaround_hours"].median(),
-        "same_day_pct": g["same_day"].mean() * 100,
+        # of TREATED visits, as the map labels it and as the README's 47% -> 76%
+        # is measured. Over all tests it counts every negative as "not same day".
+        "same_day_pct": vt[vt["days_to_treatment"].notna()]
+                          .groupby("community_id", observed=True)["same_day"].mean() * 100,
         "median_days_to_tx": g["days_to_treatment"].median(),
         "untreated_positives": g.apply(
             lambda d: int((d.positive & d.treated_for_gas_skin_infection.ne("Yes")).sum()),
