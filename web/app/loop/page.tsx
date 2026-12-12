@@ -185,7 +185,105 @@ export default function LoopPage() {
               to ignore a tool.
             </p>
           </div>
+          <div className="stack" style={{ gap: 10 }}>
+            <div className="row" style={{ gap: 10 }}>
+              <strong>&ldquo;Find the hotspots&rdquo;</strong>
+              <Verdict v="noise" />
+            </div>
+            <p style={{ fontSize: 34, fontWeight: 650, margin: 0, fontVariantNumeric: "tabular-nums" }}>
+              {cascade.hotspots.dispersion.toFixed(2)}
+            </p>
+            <p className="small">
+              Positivity across the {cascade.hotspots.communities} communities ranges from{" "}
+              {cascade.hotspots.min}% to {cascade.hotspots.max}%, which looks like hotspots, but
+              that spread is <strong>{cascade.hotspots.dispersion.toFixed(2)}× chance</strong>.
+              Remote and very remote communities are the same ({cascade.hotspots.remote}% and{" "}
+              {cascade.hotspots.veryRemote}%), and where there are more positives there is simply
+              more testing. A hotspot map would colour noise, and ranking communities is barred
+              by the ground rules anyway.
+            </p>
+          </div>
         </div>
+      </section>
+
+      <section className="card stack" style={{ gap: 14 }}>
+        <div>
+          <h2>What we can predict, and what we can&rsquo;t</h2>
+          <p className="small muted">
+            We tested every clinic&rsquo;s 2025 months against forecasts made only from its own
+            earlier months.
+          </p>
+        </div>
+        <section className="tiles">
+          <Tile value={`${cascade.forecast.testsSeason}`} unit="tests"
+                label={`Typical forecast error for next month's tests, using the same season (flat average: ${cascade.forecast.testsFlat}; a clinic averages ${cascade.forecast.meanTests})`}
+                accent="var(--series-1)" />
+          <Tile value={`${cascade.forecast.posSeason} vs ${cascade.forecast.posFlat}`}
+                label="Same for positives: barely better than a flat line" />
+          <Tile value={`${Math.round(cascade.season.r2 * 100)}%`}
+                label="Of the month-to-month change in testing explained by the calendar alone" />
+        </section>
+        <div className="grid2">
+          <div className="callout good">
+            <div className="row" style={{ gap: 10 }}><strong>Workload: yes</strong><Verdict v="signal" /></div>
+            <p className="small">
+              The wet season brings about 1.4 times the tests, nearly the same every year.
+              So a clinic can plan analyser cartridges and staff for the coming season.
+              Each clinic&rsquo;s forecast is in the nurse&rsquo;s list below. A clinic that ran
+              out of cartridges would be back on the lab pathway, where nearly twice as many
+              positives go untreated.
+            </p>
+          </div>
+          <div className="callout">
+            <div className="row" style={{ gap: 10 }}><strong>Infection, outbreaks, rain: no</strong><Verdict v="noise" /></div>
+            <p className="small">
+              Rain changes how many people come in, not how many have Strep A. Positivity
+              is flat across the seasons. The calendar already explains{" "}
+              {Math.round(cascade.season.r2 * 100)}% of testing volume, which leaves almost
+              nothing for rainfall data to add. The communities here are invented, so
+              joining real weather would test the data generator, not the world.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="card stack" style={{ gap: 14 }}>
+        <div>
+          <h2>Conditions at home</h2>
+          <p className="small muted">
+            Crowded housing, safe water and working showers drive Strep A in real life. This
+            data has no measure of any of them. What it does hold are modelled programmes,
+            so we tested those against comparable regions.
+          </p>
+        </div>
+        <div className="tablewrap">
+          <table>
+            <thead>
+              <tr><th>Programme</th><th>Where</th><th className="num">Rheumatic fever, vs comparison</th>
+                  <th className="num">95% range</th><th>Verdict</th></tr>
+            </thead>
+            <tbody>
+              {cascade.programmes.map((pg) => (
+                <tr key={pg.name}>
+                  <td>{pg.name}</td>
+                  <td className="small muted">{pg.where}</td>
+                  <td className="num">{pg.rr < 1 ? `${Math.round((1 - pg.rr) * 100)}% fewer` : `${Math.round((pg.rr - 1) * 100)}% more`}</td>
+                  <td className="num">{pg.lo.toFixed(2)} to {pg.hi.toFixed(2)}</td>
+                  <td><Verdict v={pg.verdict} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="small">
+          The housing upgrade points the right way, about a fifth fewer cases, but it
+          can&rsquo;t be told apart from chance. Four comparisons were made, and none survives
+          correcting for that. Infection also doesn&rsquo;t recur in the same people:
+          the next visit is positive {cascade.recurrence.afterPos}% of the time after a
+          positive and {cascade.recurrence.afterNeg}% after a negative. So whatever drives it at
+          home is not in this data. That&rsquo;s a gap for real, community-governed data to
+          close, not a model to fit.
+        </p>
       </section>
 
       <section className="card stack" style={{ gap: 14 }}>
@@ -196,7 +294,7 @@ export default function LoopPage() {
             across the program. One clinic at a time, oldest first.
           </p>
         </div>
-        <OpenLoops loops={cascade.openLoops} />
+        <OpenLoops loops={cascade.openLoops} expected={cascade.forecast.expected} />
       </section>
 
       <section className="card stack" style={{ gap: 12 }}>
@@ -223,10 +321,18 @@ export default function LoopPage() {
             health service can change.
           </li>
         </ol>
+        <p className="small">
+          <strong>And the conditions at home.</strong> With real household data, governed by the
+          community, a second positive in the same household becomes the trigger to bring
+          in environmental health: working showers and taps, laundry, less crowding. That
+          answers a repeat infection with a fix, not a prediction.
+        </p>
         <p className="small muted">
-          Open question we are taking to the domain specialist: for people already on the
+          Open questions we are taking to the domain specialist: for people already on the
           register, where the stakes are highest, should an untreated positive also go to
-          the register coordinator who already manages their care?
+          the register coordinator who already manages their care? And is a repeat positive
+          in a household the right trigger for environmental health, and who in the
+          community should decide that?
         </p>
       </section>
     </div>

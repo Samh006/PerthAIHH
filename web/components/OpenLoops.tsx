@@ -6,7 +6,9 @@ import type { OpenLoop } from "@/lib/data";
 /** The clinic nurse's list: positive results with no treatment recorded, for
  *  one community at a time, oldest first. Communities are offered A to Z and
  *  never in order of how many open loops they have -- that would rank them. */
-export default function OpenLoops({ loops }: { loops: OpenLoop[] }) {
+type Expected = Record<string, { tests: number | null; cartridges: number | null }>;
+
+export default function OpenLoops({ loops, expected }: { loops: OpenLoop[]; expected?: Expected }) {
   const names = useMemo(
     () => Array.from(new Set(loops.map((l) => l.community))).sort((a, b) => a.localeCompare(b)),
     [loops]
@@ -33,6 +35,18 @@ export default function OpenLoops({ loops }: { loops: OpenLoop[] }) {
           {rows.length} positive {rows.length === 1 ? "result" : "results"} with no treatment recorded
         </span>
       </div>
+      {expected?.[community]?.tests != null && (
+        <p className="small" style={{ margin: 0 }}>
+          <strong>Planning for next month (a wet-season month):</strong> expect about{" "}
+          {expected[community].tests} tests
+          {expected[community].cartridges != null
+            ? `, so about ${expected[community].cartridges} analyser cartridges`
+            : " (lab pathway: no analyser here)"}
+          . Based on this clinic&rsquo;s own wet-season months. Forecasts like this were off by
+          about 30% either way when we tested them on 2025, which is close to the limit chance
+          sets for counts this size, so order with a margin.
+        </p>
+      )}
       <div className="tablewrap" style={{ maxHeight: 300, overflowY: "auto" }}>
         <table>
           <thead>

@@ -538,7 +538,110 @@ def care_cascade(ds: Dataset, vt: pd.DataFrame, comm: pd.DataFrame) -> dict:
             "arf": {"treat": treat, "speed": speed, "analyser": analyser,
                     "registerPositives": int(len(R))},
             "predictsArf": lags, "dispersion": r(disp, 2), "dispersionCells": int(len(cells)),
-            "openLoops": open_loops, "closure": closure}
+            "openLoops": open_loops, "closure": closure,
+            **mentor_questions(ds, full)}
+
+
+def mentor_questions(ds: Dataset, full: pd.DataFrame) -> dict:
+    """Rain, hotspots, forecasting and conditions at home (mirrors analysis/11;
+    checked by scripts/verify_findings.py, IDs M1-M5). `full` is visit_tests
+    without the partial final month, with a `ym` column."""
+    from scipy import stats as sps
+
+    wet_m = lambda m: m[5:7] in WET
+
+    # rain / season: how much of monthly volume does the calendar explain?
+    mon = full.groupby("ym").size()
+    fit = mon.groupby(mon.index.str[5:7]).transform("mean")
+    r2 = 1 - ((mon - fit) ** 2).sum() / ((mon - mon.mean()) ** 2).sum()
+
+    # hotspots: is the spread between communities more than chance?
+    cg = full.groupby("community_id")["positive"].agg(["sum", "size"])
+    p0 = cg["sum"].sum() / cg["size"].sum()
+    hdisp = float((((cg["sum"] - cg["size"] * p0) ** 2) / (cg["size"] * p0 * (1 - p0))).sum()
+                  / (len(cg) - 1))
+    rem = full.groupby("remoteness")["positive"].mean() * 100
+
+    # forecast: backtest 2025, then each clinic's expected tests next month
+    cm = full.groupby(["community_id", "ym"]).size().unstack(fill_value=0)
+    cp = full.groupby(["community_id", "ym"])["positive"].sum().unstack(fill_value=0)
+    cols = list(cm.columns)
+    e = {"flat": [], "season": [], "pflat": [], "pseason": []}
+    expected = {}
+    names = full.drop_duplicates("community_id").set_index("community_id")["community_name"]
+    runs_per_test = len(ds.runs) / int((full["test_type"] == "PoCT").sum() or 1)
+    for cid, row in cm.iterrows():
+        first = next(m for m in cols if row[m] > 0)
+        span = [m for m in cols if m >= first]
+        for m in [m for m in span if m.startswith("2025")]:
+            prior = [x for x in span if x < m]
+            if len(prior) < 12:
+                continue
+            ss = [x for x in prior if wet_m(x) == wet_m(m)]
+            e["flat"].append(abs(row[prior].mean() - row[m]))
+            e["season"].append(abs(row[ss].median() - row[m]))
+            e["pflat"].append(abs(cp.loc[cid, prior].mean() - cp.loc[cid, m]))
+            e["pseason"].append(abs(cp.loc[cid, ss].median() - cp.loc[cid, m]))
+        wet_hist = [x for x in span if wet_m(x)]
+        if len(span) >= 6 and len(wet_hist) >= 3:
+            exp_tests = float(row[wet_hist].median())
+            has_poct = bool((full.loc[full["community_id"] == cid, "test_type"] == "PoCT").any())
+            expected[names[cid]] = {"tests": r(exp_tests, 0),
+                                    "cartridges": int(np.ceil(exp_tests * runs_per_test)) if has_poct else None}
+
+    # conditions at home: the modelled programmes, against comparable regions
+    mc = ds["monthly_counts"].assign(yr=lambda d: d["year_month"].str[:4].astype(int))
+    cases = mc.groupby(["region_id", "yr"])["arf_cases_indigenous"].sum()
+    pop = ds["population"]
+    ipop = pop[pop["indigenous_status"] == "Indigenous"].groupby(["region_id", "year"])["population"].sum()
+    ctrl = ["R03", "R04", "R13", "R14", "R15", "R17", "R18", "R19", "R20"]
+
+    def rate_ratio(t, c, pre, post):
+        s = lambda regs, yrs: (sum(cases.get((g, y), 0) for g in regs for y in yrs),
+                               sum(ipop.get((g, y), 0) for g in regs for y in yrs))
+        (a, A), (b, B), (e_, E), (f, F) = s(t, pre), s(t, post), s(c, pre), s(c, post)
+        rr = (b / B) / (a / A) / ((f / F) / (e_ / E))
+        se = np.sqrt(1 / a + 1 / b + 1 / e_ + 1 / f)
+        lo, hi = rr * np.exp(-1.96 * se), rr * np.exp(1.96 * se)
+        p = float(2 * sps.norm.sf(abs(np.log(rr)) / se))
+        return {"rr": r(rr, 2), "lo": r(lo, 2), "hi": r(hi, 2), "p": r(p, 3)}
+
+    programmes = [
+        {"name": "Remote housing upgrade", "where": "R06 from 2019, against R07 to R10",
+         **rate_ratio(["R06"], ["R07", "R08", "R09", "R10"], range(2015, 2019), range(2020, 2026))},
+        {"name": "Skin sore screening, while it ran", "where": "R01 and R02, 2018 to 2021",
+         **rate_ratio(["R01", "R02"], ctrl, range(2014, 2018), range(2019, 2021))},
+        {"name": "Skin sore screening, after it stopped", "where": "R01 and R02, from mid-2021",
+         **rate_ratio(["R01", "R02"], ctrl, range(2019, 2021), range(2022, 2026))},
+        {"name": "Community prevention program", "where": "R11 and R12 from 2021",
+         **rate_ratio(["R11", "R12"], ctrl, range(2017, 2021), range(2022, 2026))},
+    ]
+    # four looks at the same question, so correct for having made four
+    for pg in programmes:
+        pg["pAdj"] = r(min(1.0, pg["p"] * len(programmes)), 3)
+        pg["verdict"] = "signal" if pg["pAdj"] < 0.05 else "noise"
+
+    # does infection recur in the same person? (a home signal would show here)
+    vt = ds.visit_tests
+    rs = vt[vt["resolved"]].sort_values(["participant_id", "visit_date", "visit_id"])
+    rs = rs.assign(nxt=rs.groupby("participant_id")["positive"].shift(-1),
+                   gap=(rs.groupby("participant_id")["visit_date"].shift(-1) - rs["visit_date"]).dt.days)
+    pr = rs[rs["nxt"].notna() & rs["recruitment_source"].ne("Follow up visit") & (rs["gap"] >= 30)]
+    after_pos, after_neg = pr[pr["positive"]], pr[~pr["positive"]]
+
+    return {
+        "season": {"r2": r(r2, 2)},
+        "hotspots": {"dispersion": r(hdisp, 2), "min": r(cg["sum"].div(cg["size"]).min() * 100),
+                     "max": r(cg["sum"].div(cg["size"]).max() * 100), "communities": int(len(cg)),
+                     "remote": r(rem.get("Remote")), "veryRemote": r(rem.get("Very Remote"))},
+        "forecast": {"testsFlat": r(np.mean(e["flat"]), 2), "testsSeason": r(np.mean(e["season"]), 2),
+                     "posFlat": r(np.mean(e["pflat"]), 2), "posSeason": r(np.mean(e["pseason"]), 2),
+                     "meanTests": r(cm[[m for m in cols if m.startswith("2025")]].values.mean(), 1),
+                     "expected": expected},
+        "programmes": programmes,
+        "recurrence": {"afterPos": r(after_pos["nxt"].mean() * 100),
+                       "afterNeg": r(after_neg["nxt"].mean() * 100)},
+    }
 
 
 if __name__ == "__main__":
