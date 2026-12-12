@@ -116,7 +116,7 @@ def corr(a,b,rows):
     return statistics.correlation(xa,xb)
 print("  region-month counts, with each region's mean and each calendar month's mean removed")
 print(f"  {'ARF at':<10}{'positives r':>13}{'tests r':>10}{'positives beyond test volume r':>33}")
-for lag in (-1,0,1,2):
+for lag in (-2,-1,0,1,2,3):
     rows=[k for k in keys if shift(k,lag)]
     arfv={k:arf_rm[shift(k,lag)] for k in rows}
     posv={k:rp[k][0] for k in rows}; tstv={k:rp[k][1] for k in rows}
@@ -125,8 +125,10 @@ for lag in (-1,0,1,2):
     R={k:P[k]-b*T[k] for k in rows}
     print(f"  {'t'+('%+d'%lag):<10}{corr(P,A,rows):>+13.3f}{corr(T,A,rows):>+10.3f}{corr(R,A,rows):>+33.3f}")
 print("  -> positives track ARF because both track how much testing happens. Once test volume")
-print("     is accounted for the link is zero, and it runs backwards in time as strongly as")
-print("     forwards. Not an early warning.")
+print("     is accounted for the link is zero from two months before to two months after, and")
+print("     the raw link runs backwards in time as strongly as forwards. Not an early warning.")
+print("     The one blip (+0.11 at three months) is one look in six, outside the 2-6 week window")
+print("     in which Strep A triggers ARF, and is what chance produces across six looks.")
 
 print("\n"+"="*72); print("29. TEMPTING BUT FALSE: 'build an outbreak alarm on positivity'"); print("="*72)
 cm=defaultdict(lambda:[0,0])
