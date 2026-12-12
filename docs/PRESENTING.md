@@ -82,6 +82,15 @@ The projector shows each team's commit count through the day (never the address)
 **If a judge asks:**
 - *Why trust 10 events?* "We don't, fully. It's a lead to confirm. What's solid is that speed made no difference, and that the analyser halves untreated positives, against controls that stayed flat."
 - *Isn't a list of patients triage?* "It ranks no one and predicts nothing. It lists results already in the record, for the nurse who owns them." Add what the specialist said.
+- *Can you predict outbreaks, or use rain?* "We tried. Positivity varies exactly as chance does, and rain changes how many people come in, not how many have Strep A. What we can predict is workload: each clinic's tests next month, so it doesn't run out of cartridges." (Close the loop page, "What we can predict".)
+- *Where are the hotspots?* "There aren't any. Community differences are 0.88× chance, and ranking communities is against the rules anyway. We show each clinic against its own past."
+- *What about housing, water, showers?* "They matter most in real life, and this data has no measure of them. The modelled housing upgrade points the right way but isn't provable. So in our design, a repeat positive in a household triggers environmental health: a fix, not a prediction."
+
+**Ask the specialist (before 14:30):**
+1. Does "being treated at all, not speed" match what you see?
+2. Should an untreated positive for someone already on the register also go to the register coordinator?
+3. Is a repeat positive in a household the right trigger for environmental health, and who in the community decides?
+4. What wording would feel blaming?
 
 Have the site already open on `localhost` with the tabs loaded (Did testing help, Close the loop), because of the 15-second HDMI rule. It is a static export, so `cd web && npx serve out` works with no build step and no network.
 

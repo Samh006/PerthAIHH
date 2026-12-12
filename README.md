@@ -31,7 +31,11 @@ All data in `data/` is synthetic. No real patients, clinics, devices or staff.
 
 Finding 2 is the answer to the Silver ask. Finding 4 is where we take it: the analyser matters because of the people it stops us losing, not the hours it saves.
 
-**Two claims an AI assistant will hand you, and why they're wrong:**
+**Claims an AI assistant will hand you (some came from a mentor), and what the data says** (`analysis/10` and `analysis/11`):
+- *"Rain makes infection shoot up; build a weather model."* Rain changes how many people come in, not how many have Strep A: positivity is flat across seasons. Calendar month already explains 90% of testing volume, nearly identically every year. And the communities are invented, so real weather can't be joined to them.
+- *"Identify the hotspots."* Community positivity runs from 34% to 52%, but that spread is 0.88× what chance produces. Remote and very remote are identical. There are no hotspots, only places that test more, and ranking communities is barred anyway.
+- *"Predict the future."* **Workload yes, infection no.** A same-season forecast predicts each clinic's tests next month better than a flat average (error 2.3 vs 2.7). Positives barely beat a flat line. So the site forecasts tests and analyser cartridges for the coming season, not outbreaks.
+- *"Fix overcrowding, water, showers."* These drive Strep A in real life, but this data has no measure of them. The modelled housing upgrade points the right way (19% fewer cases) but isn't distinguishable from chance. Infection doesn't recur in the same people beyond chance (43.3% vs 43.0%).
 - *"Strep A positives predict rheumatic fever."* Raw r=+0.44, but it's testing volume. It falls to zero once volume is removed, and the raw link runs as strongly backwards in time as forwards.
 - *"Build an outbreak alarm."* Community-month positivity varies exactly as chance predicts (dispersion ratio 0.99). There are no outbreaks to find, so every alert would be false.
 
@@ -61,6 +65,8 @@ Full audit, with every test and sample size: **[docs/FINDINGS.md](docs/FINDINGS.
 ## What we would not claim
 
 1. No claim that **faster treatment prevents rheumatic fever** (same-day vs later: 18.4% vs 19.0%), or that **the analyser cuts rheumatic fever directly** (23.7% vs 18.2%, p=0.33). The link we see runs through being treated at all, and rests on 10 events.
+1. No **rain model, hotspot map or outbreak forecast**. Season moves volume, not infection. Community differences are chance. Positives aren't forecastable.
+1. No claim that **housing or prevention programmes worked**. Housing points the right way (0.81, 95% range 0.62–1.05), but none of the four survives correcting for four comparisons.
 1. No PoCT **sensitivity or specificity** against culture. Culture is less sensitive than the molecular test it would be judging. We report **96.8% concordance** (1,746 of 1,803 paired samples) and the discordance breakdown instead.
 2. No **Ct as bacterial load**. The manufacturer's label states the test is qualitative.
 3. No **ranking of clinics, operators, devices or communities** — barred by the house rules, and unsupported by the data anyway.
@@ -181,6 +187,8 @@ Every number in this README comes from those, except the published figures we co
 2. **A positive with no treatment recorded after a set number of days** lands on the clinic nurse's list.
 3. **A person says yes.** The nurse decides what happens. The community's Aboriginal Community Controlled Health Organisation decides what leaves the community, and in what form.
 4. **Measure the loop, not the community.** The share of positives treated, compared only with that clinic's own past, is the number a health service can change.
+5. **Plan the season.** Each clinic's expected tests next month, and the analyser cartridges that implies, come from its own same-season history (about 30% error, near the floor chance sets). A clinic that runs out of cartridges is back on the lab pathway, where nearly twice as many positives go untreated.
+6. **Answer a repeat infection with a fix, not a prediction.** With real household data governed by the community, a second positive in the same household would trigger environmental health: working showers and taps, laundry, less crowding. This is the mentor's point about conditions at home, done as a service response. This dataset can't show it (no household measures, no recurrence beyond chance), so it's where real data comes in.
 
 **What real data would need:**
 - A governance agreement first.
