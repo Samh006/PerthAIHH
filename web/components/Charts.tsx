@@ -260,10 +260,6 @@ export function LineChart({
 
       {/* The table-view twin. A tooltip must never be the only way to read a
           value, so every point is also reachable as text and by keyboard. */}
-      <p className="small muted" style={{ marginTop: 4 }}>
-        Neither axis starts at zero: this shows how the two move together, not
-        their size.
-      </p>
       <Accordion type="single" collapsible className="tableview">
         <AccordionItem value="numbers">
           <AccordionTrigger>Show the numbers</AccordionTrigger>
