@@ -58,7 +58,7 @@ The dataset rewards scepticism. Roughly ten effects are large and survive testin
 | "Clinics had untrustworthy months" | 137 clinic-months | 0 survive correction |
 | "Testing dropped every dry season" | quiet-site flags against an all-year baseline | 82 dry vs 41 wet: the rule was reading the season. Fixed by comparing each month with the same season |
 
-**Thrown out of the raw feed:** 39 analyser messages that arrive twice in the HL7 file (byte-identical resends, 14 of them positives). Counting the raw feed without de-duplicating on the message ID double-counts them. This is the one genuine data-integrity fault we found; failure clustering by device, clinic or month all tests as chance.
+**Thrown out of the raw feed:** 39 analyser messages that arrive twice in the HL7 file (byte-identical resends, 14 of them positives). Counting the raw feed without de-duplicating on the message ID double-counts them. A teammate counting the raw file separately got the same figures: 6,239 headers, 6,200 distinct message IDs. This is the one genuine data-integrity fault we found; failure clustering by device, clinic or month all tests as chance.
 
 **The adherence one matters most.** Published data from the NT register, linked to NT hospital admissions, give OR 0.83 per 10 percentage points of adherence and OR 4.00 below the 80% target (case-control analysis, de Dassel et al., *J Am Heart Assoc* 2018). Modelled the same way here, this dataset returns **OR 1.021** and **OR 0.888** — both pointing the wrong way, both "significant" only because n is large. The best-established effect in the field is not encoded in this data, so we did not build a recurrence risk model on it.
 
