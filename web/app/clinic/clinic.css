@@ -1,0 +1,33 @@
+/* My clinic: kept out of globals.css so it can't collide with other edits there. */
+
+.clinicgrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { .clinicgrid { grid-template-columns: 1fr; } }
+
+.infodot {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 999px; vertical-align: middle;
+  border: 1px solid var(--ring); color: var(--text-2, inherit);
+  font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; font-style: italic;
+  background: transparent; cursor: help;
+}
+.infodot:hover, .infodot:focus-visible { border-color: var(--series-1); color: var(--series-1); }
+
+.progress { height: 8px; border-radius: 999px; background: var(--plane); border: 1px solid var(--ring); overflow: hidden; }
+.progress > span { display: block; height: 100%; background: var(--good); transition: width 220ms ease; }
+
+tr.rowdone td { opacity: 0.55; }
+tr.rowdone td:last-child { opacity: 1; }
+
+.bignum { font-size: 40px; font-weight: 650; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.bignum .u { font-size: 15px; font-weight: 500; opacity: 0.7; }
+
+.rangebar { position: relative; height: 10px; margin: 6px 0 4px; }
+.rangebar > span { position: absolute; top: 3px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--series-1) 30%, transparent); }
+.rangebar > i { position: absolute; top: 0; width: 10px; height: 10px; margin-left: -5px; border-radius: 999px; background: var(--series-1); }
+
+.orderbox {
+  display: flex; flex-direction: column; gap: 2px; margin-top: 6px;
+  padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--ring);
+  border-left: 3px solid var(--series-1);
+}
+.orderbox strong { font-size: 18px; }
