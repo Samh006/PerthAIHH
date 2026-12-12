@@ -9,6 +9,17 @@ npm run dev       # http://localhost:3000
 npm run build     # static export to out/
 ```
 
+**Stop the dev server before running `npm run build`.** Both use `.next`, and a
+build replaces the chunks the running dev server is holding open, so every
+subsequent request dies with `Cannot find module './NNN.js'`. If that happens:
+
+```bash
+rm -rf .next && npm run dev
+```
+
+Giving the build its own `distDir` looks like the fix and is not — it redirects
+the static export away from `out/`. Just stop dev first.
+
 The build is a **static export** — `out/` is plain HTML, CSS and JS with no server, so it can be served from anywhere including GitHub Pages.
 
 ## The five pages
